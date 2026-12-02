@@ -95,6 +95,20 @@ table.dt { width: 100%; border-collapse: collapse; font-size: 13px; font-variant
 .flagrow .n.zero { color: var(--good); }
 .foot { margin-top: 24px; font-size: 12px; color: var(--muted); }
 .page { display: none; } .page.active { display: block; }
+.segcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px; margin-top: 12px; }
+.seg h3 { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.seg .nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+.seg .nums div { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; }
+.seg .nums b { display: block; font-size: 17px; } .seg .nums span { font-size: 11px; color: var(--muted); }
+.seg .action { font-size: 13px; background: var(--accent-bg); border-radius: 8px; padding: 8px 10px; margin-top: 10px; }
+.seg .lbl2 { font-size: 11px; color: var(--muted); font-weight: 650; text-transform: uppercase; letter-spacing: .04em; margin-top: 8px; }
+.sub-h { margin: 6px 0 4px; font-size: 13px; font-weight: 620; }
+.best { font-weight: 700; color: var(--good); }
+.mini { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.mini th { text-align: left; font-size: 11px; color: var(--muted); font-weight: 650; padding: 5px 6px; border-bottom: 1px solid var(--axis); }
+.mini td { padding: 5px 6px; border-bottom: 1px solid var(--grid); } .mini .num { text-align: right; }
+.pbar { display: inline-block; height: 8px; border-radius: 4px; background: var(--s1); vertical-align: 0; margin-right: 6px; }
+.carry { color: var(--good); font-weight: 650; } .skip { color: var(--muted); }
 .empty { color: var(--muted); font-size: 13px; padding: 20px 0; text-align: center; }
 </style>
 </head>
@@ -103,7 +117,7 @@ table.dt { width: 100%; border-collapse: collapse; font-size: 13px; font-variant
 <div class="wrap">
   <header class="top">
     <h1>Parts prediction before the technician leaves <span class="badge-dummy">Dummy data</span></h1>
-    <p>Arçelik AI use case 19 · Which parts does each fault code usually need, and where do missing parts cause second visits? · Descriptive only, no models.</p>
+    <p>Arçelik AI use case 19 · Phase 2 · The phase 1 rules plus two models: a parts-prediction model for each job and fault-code segments for van kits.</p>
   </header>
 
   <div class="filters" role="group" aria-label="Filters">
@@ -113,6 +127,7 @@ table.dt { width: 100%; border-collapse: collapse; font-size: 13px; font-variant
     <label>Brand <select id="fBrand"></select></label>
     <label>Category <select id="fCat"></select></label>
     <label>Warranty <select id="fWar"></select></label>
+    <label>Appliance model <select id="fMdl"></select></label>
     <button class="btn" id="reset">Reset filters</button>
     <span id="filterCount" style="font-size:12px;color:var(--muted);align-self:center"></span>
   </div>
@@ -122,6 +137,8 @@ table.dt { width: 100%; border-collapse: collapse; font-size: 13px; font-variant
     <button class="tab" role="tab" data-tab="parts">2 · Fault code → parts</button>
     <button class="tab" role="tab" data-tab="people">3 · Regions &amp; technicians</button>
     <button class="tab" role="tab" data-tab="jobs">4 · Job list</button>
+    <button class="tab" role="tab" data-tab="segments">5 · Segments (van kits)</button>
+    <button class="tab" role="tab" data-tab="model">6 · Model</button>
   </nav>
 
   <!-- PAGE 1 -->
@@ -133,10 +150,10 @@ table.dt { width: 100%; border-collapse: collapse; font-size: 13px; font-variant
       <div class="card" id="c-svtrend"><h3>Second visits by month and reason</h3><p class="desc">Count of jobs that needed a second visit, split by why.</p><div class="legend" id="lg-svtrend"></div><div class="chart" id="ch-svtrend"></div></div>
     </div>
     <div class="grid3">
-      <div class="card" id="c-rank"><h3>Fault codes needing attention</h3><p class="desc">Ranked by first-time-fix rate, lowest first. ⚑ = under 70% with at least 30 jobs. Click a bar for the fault profile.</p><div class="chart" id="ch-rank"></div></div>
+      <div class="card" id="c-rank"><h3>Fault codes needing attention</h3><p class="desc">Ranked by first-time-fix rate, lowest first. ⚑ = under 70% with at least 30 jobs (phase 1 rule). Click a bar for the fault profile.</p><div class="legend"><span><i style="background:var(--s1)"></i>Actual FTF in the filter</span><span><i style="background:var(--card);border:2px solid var(--s2);box-sizing:border-box"></i>FTF with the model's parts list, test months (Aug–Oct 26)</span></div><div class="chart" id="ch-rank"></div></div>
       <div>
         <div class="card" id="c-reasons"><h3>Why a second visit was needed</h3><p class="desc">Share of all second visits in the filter.</p><div class="chart" id="ch-reasons"></div></div>
-        <div class="card" id="c-flags" style="margin-top:12px"><h3>Rule-based flags</h3><p class="desc">Simple thresholds, recalculated for the current filters.</p><div class="flaglist" id="flaglist"></div></div>
+        <div class="card" id="c-flags" style="margin-top:12px"><h3>Flags: phase 1 rule and model</h3><p class="desc">Each phase 1 rule with the model's answer beneath it. Model rows use the test months only (Aug–Oct 26) inside the current filters.</p><div class="flaglist" id="flaglist"></div></div>
       </div>
     </div>
     <div class="grid2">
@@ -147,8 +164,22 @@ table.dt { width: 100%; border-collapse: collapse; font-size: 13px; font-variant
 
   <!-- PAGE 2 -->
   <section class="page" id="page-parts">
-    <div class="howto"><b>How to read this:</b> pick a fault code to see which parts its jobs used and how often each was missing from the van; parts used in 30% or more of its jobs form the suggested pre-load kit. The table below lists every fault code × part pair.</div>
-    <div class="card">
+    <div class="howto"><b>How to read this:</b> plan a job at the top: the model lists the parts to load for one booking and what that list did on test jobs. Below, pick a fault code to see which parts its jobs used; parts in 30% or more of its jobs form the phase 1 kit.</div>
+    <div class="card" id="c-planner">
+      <h3>Plan a job: parts list before the technician leaves</h3>
+      <p class="desc">Model: one logistic regression per part, inputs fault code, appliance model, age and region. A part goes on the list when its probability is above its cost threshold (carrying cost ÷ (carrying cost + 900 TL second visit)).</p>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end" class="filters" id="plForm">
+        <label>Fault code <select id="plFault" style="min-width:250px"></select></label>
+        <label>Appliance model <select id="plModel"></select></label>
+        <label>Age (years) <select id="plAge"></select></label>
+        <label>Region <select id="plRegion"></select></label>
+      </div>
+      <div class="grid3" style="margin-top:4px">
+        <div id="plTable"></div>
+        <div id="plTest"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:12px">
       <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between">
         <label style="display:flex;flex-direction:column;font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em;gap:3px">Fault code
           <select id="faultSel" class="search" style="min-width:320px"></select></label>
@@ -187,7 +218,40 @@ table.dt { width: 100%; border-collapse: collapse; font-size: 13px; font-variant
     <div class="card" id="c-jobs"><div id="tbl-jobs"></div></div>
   </section>
 
-  <p class="foot">All figures are computed in the browser from the bundled dummy dataset (service_jobs.csv: one row per job; parts needed and missing listed per job). Filters apply to every page and to the profiles. No forecasting or models: counts, shares and fixed thresholds only.</p>
+  <!-- PAGE 5 -->
+  <section class="page" id="page-segments">
+    <div class="howto"><b>How to read this:</b> fault codes are grouped by the kind of parts they use (k-means on each fault code's part-family mix). Each segment is one van kit, with its size, the money missing parts cost in the filter, and one recommended action.</div>
+    <div class="grid2">
+      <div class="card" id="c-elbow"><h3>Elbow: how tight the segments are</h3><p class="desc">Within-segment spread (inertia) for 2–9 segments. The bend at 6 is where extra segments stop paying off.</p><div class="chart" id="ch-elbow"></div></div>
+      <div class="card" id="c-sil"><h3>Silhouette: how separate the segments are</h3><p class="desc">Higher is better. It keeps rising only because 29 fault codes split into tiny groups; past 6 kits a depot cannot manage them.</p><div class="chart" id="ch-sil"></div></div>
+    </div>
+    <div class="segcards" id="segCards"></div>
+    <div class="card" style="margin-top:12px" id="c-segtable"><h3>Fault codes by segment</h3><p class="desc">Which fault codes share a kit. Click a row for the fault profile.</p><div id="tbl-seg"></div></div>
+  </section>
+
+  <!-- PAGE 6 -->
+  <section class="page" id="page-model">
+    <div class="howto"><b>How to read this:</b> the model against simple baselines on held-out test jobs (the most recent 3 months, set aside before training and used once). This page is a fixed test result: the filters do not change it.</div>
+    <div class="kpis" id="mKpis"></div>
+    <div class="card" style="margin-top:12px" id="c-policies"><h3>Model vs baselines on the test months</h3><p class="desc" id="polDesc"></p><div id="tbl-pol"></div></div>
+    <div class="grid2">
+      <div class="card" id="c-polcost"><h3>Cost per 100 jobs</h3><p class="desc">Second visits × 900 TL + parts carried but not used × their carrying cost. Lower is better.</p><div class="chart" id="ch-polcost"></div></div>
+      <div class="card" id="c-polftf"><h3>First-time-fix rate on test jobs</h3><p class="desc">A job is fixed first time if every part missing from the van was on the list and there was no non-part issue.</p><div class="chart" id="ch-polftf"></div></div>
+    </div>
+    <div class="grid2">
+      <div class="card" id="c-drivers"><h3>Main drivers</h3><p class="desc">Rise in log loss on test jobs when one input is shuffled. Bigger = the model leans on it more.</p><div class="chart" id="ch-drivers"></div><div id="learned" style="margin-top:10px"></div></div>
+      <div class="card" id="c-quality"><h3>Probability quality and model choice</h3><p class="desc" id="qDesc"></p><div id="quality"></div></div>
+    </div>
+    <div class="card" style="margin-top:12px" id="c-errors"><h3>Where the model gets things wrong</h3><p class="desc" id="errDesc"></p>
+      <div class="grid2" style="margin-top:0">
+        <div><h4 class="sub-h">Fault codes with the lowest FTF using the model list</h4><div class="legend"><span><i style="background:var(--s1)"></i>Model list</span><span><i style="background:var(--card);border:2px solid var(--s2);box-sizing:border-box"></i>Phase 1 kit</span></div><div class="chart" id="ch-errfault"></div></div>
+        <div><h4 class="sub-h">Parts most often missed vs most often carried for nothing</h4><div id="errParts"></div></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:12px" id="c-setup"><h3>Set-up and rules followed</h3><div id="setup"></div></div>
+  </section>
+
+  <p class="foot">All figures are computed in the browser from the bundled dummy dataset and the model outputs (service_jobs_with_predictions.csv: one row per job, with the model's part probabilities and parts list as extra columns). Filters apply to pages 1–5 and to the profiles. The model was trained in Python (scikit-learn, train_models.py) on Sep 25 – Jul 26 and tested once on Aug – Oct 26.</p>
 </div>
 
 <div class="drawer-bg" id="drawerBg"></div>
@@ -202,14 +266,21 @@ const D = /*__DATA__*/null;
 (function(){
 "use strict";
 // ---------- data unpack ----------
-const M = D.months, R = D.regions, CITIES = D.cities, T = D.techs, B = D.brands, C = D.cats, F = D.faults, P = D.parts, RS = D.reasons;
+const MR = D.M, MDL = D.models, M = D.months, R = D.regions, CITIES = D.cities, T = D.techs, B = D.brands, C = D.cats, F = D.faults, P = D.parts, RS = D.reasons;
 // job: [num, monthIdx, day, region, city, tech, brand, cat, fault, age, reason, days, [needed], [missing]]
-const JOBS = D.jobs.map(a => ({ id: "J" + String(a[0]).padStart(6, "0"), m: a[1], day: a[2], r: a[3], city: a[4], t: a[5], b: a[6], c: a[7], f: a[8], age: a[9], rs: a[10], days: a[11], need: a[12], miss: a[13], ftf: a[10] === 0, war: a[9] < 3 ? 0 : 1 }));
+// job: [num, month, day, region, city, tech, brand, cat, fault, age, reason, days, [needed], [missing], applianceModel, nonPartIssue, [modelList], [[part, prob%]]]
+const TEST = new Set(MR.test_months);
+const JOBS = D.jobs.map(a => {
+  const kit = MR.rule_kit[a[8]] || [], ml = a[16], npi = a[15] === 1;
+  return { id: "J" + String(a[0]).padStart(6, "0"), m: a[1], day: a[2], r: a[3], city: a[4], t: a[5], b: a[6], c: a[7], f: a[8], age: a[9], rs: a[10], days: a[11], need: a[12], miss: a[13], ftf: a[10] === 0, war: a[9] < 3 ? 0 : 1,
+    md: a[14], npi, ml, mp: a[17], test: TEST.has(a[1]), fixRule: !npi && a[13].every(p => kit.includes(p)), fixModel: !npi && a[13].every(p => ml.includes(p)), seg: MR.segment_of[a[8]] };
+});
+const C_SV = MR.c_sv;
 const WAR = ["In warranty", "Out of warranty"];
 const MISSING = RS.indexOf("Missing part");
 const TH = { faultFtf: 0.70, faultMin: 30, techFtf: 0.70, techMin: 30, partMiss: 0.20, partMin: 10, kit: 0.30 };
 const reasonColors = ["", "var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)"];
-const S = { from: 0, to: M.length - 1, r: -1, b: -1, c: -1, w: -1, tab: "overview", fault: null };
+const S = { from: 0, to: M.length - 1, r: -1, b: -1, c: -1, w: -1, md: -1, tab: "overview", fault: null };
 
 // ---------- helpers ----------
 const $ = id => document.getElementById(id);
@@ -234,11 +305,12 @@ function flagTag(text) { return el("span", { class: "flag", text: "⚑ " + (text
 
 // ---------- filtering & aggregation ----------
 function filtered(extra) {
-  return JOBS.filter(j => j.m >= S.from && j.m <= S.to && (S.r < 0 || j.r === S.r) && (S.b < 0 || j.b === S.b) && (S.c < 0 || j.c === S.c) && (S.w < 0 || j.war === S.w) && (!extra || extra(j)));
+  return JOBS.filter(j => j.m >= S.from && j.m <= S.to && (S.r < 0 || j.r === S.r) && (S.b < 0 || j.b === S.b) && (S.c < 0 || j.c === S.c) && (S.w < 0 || j.war === S.w) && (S.md < 0 || j.md === S.md) && (!extra || extra(j)));
 }
 function agg(rows) {
-  const a = { n: rows.length, ftf: 0, sv: 0, svMiss: 0, missDays: 0, svDays: 0, withPart: 0, reasons: new Array(RS.length).fill(0) };
+  const a = { n: rows.length, ftf: 0, sv: 0, svMiss: 0, missDays: 0, svDays: 0, withPart: 0, reasons: new Array(RS.length).fill(0), tn: 0, tToday: 0, tRule: 0, tModel: 0 };
   for (const j of rows) {
+    if (j.test) { a.tn++; if (j.ftf) a.tToday++; if (j.fixRule) a.tRule++; if (j.fixModel) a.tModel++; }
     if (j.ftf) a.ftf++; else { a.sv++; a.svDays += j.days; a.reasons[j.rs]++; }
     if (j.rs === MISSING) { a.svMiss++; a.missDays += j.days; }
     if (j.need.length) a.withPart++;
@@ -247,6 +319,7 @@ function agg(rows) {
   a.missShare = a.sv ? a.svMiss / a.sv : NaN;
   a.avgMissDays = a.svMiss ? a.missDays / a.svMiss : NaN;
   a.avgSvDays = a.sv ? a.svDays / a.sv : NaN;
+  a.rToday = a.tn ? a.tToday / a.tn : NaN; a.rRule = a.tn ? a.tRule / a.tn : NaN; a.rModel = a.tn ? a.tModel / a.tn : NaN;
   return a;
 }
 function groupBy(rows, key) { const m = new Map(); for (const j of rows) { const k = key(j); if (!m.has(k)) m.set(k, []); m.get(k).push(j); } return m; }
@@ -315,8 +388,9 @@ function lineChart(host, pts, opt) {
   let d = ""; pts.forEach((p, i) => { if (!isNaN(p.v)) d += (d ? "L" : "M") + x(i) + "," + y(p.v); });
   svg.append(sv("path", { d, fill: "none", stroke: "var(--s1)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
   pts.forEach((p, i) => { if (!isNaN(p.v)) svg.append(sv("circle", { cx: x(i), cy: y(p.v), r: 3.5, fill: "var(--s1)", stroke: "var(--card)", "stroke-width": 2 })); });
+  if (opt.vline != null) { svg.append(sv("line", { x1: x(opt.vline), x2: x(opt.vline), y1: m.t, y2: m.t + ih, stroke: "var(--crit)", "stroke-dasharray": "4 4", "stroke-width": 1.5 })); svg.append(sv("text", { x: x(opt.vline) + 5, y: m.t + 10, style: "fill:var(--crit)" }, opt.vlineLabel || "")); }
   // last value label
-  const li = pts.length - 1; if (!isNaN(pts[li].v)) svg.append(sv("text", { x: x(li), y: y(pts[li].v) - 9, "text-anchor": "end", class: "lbl-strong" }, opt.fmt(pts[li].v)));
+  const li = pts.length - 1; if (!opt.noLast && !isNaN(pts[li].v)) svg.append(sv("text", { x: x(li), y: y(pts[li].v) - 9, "text-anchor": "end", class: "lbl-strong" }, opt.fmt(pts[li].v)));
   const cross = sv("line", { y1: m.t, y2: m.t + ih, stroke: "var(--axis)", "stroke-width": 1, visibility: "hidden" });
   const dot = sv("circle", { r: 5, fill: "var(--s1)", stroke: "var(--card)", "stroke-width": 2, visibility: "hidden" });
   svg.append(cross, dot);
@@ -389,7 +463,9 @@ function hBars(host, items, opt) {
     const w = Math.max(1, x(d.v) - m.l), rr = Math.min(4, bh / 2, w / 2);
     const x0 = m.l + 1;
     g.append(sv("path", { d: `M${x0},${by}H${x0 + w - rr}Q${x0 + w},${by} ${x0 + w},${by + rr}V${by + bh - rr}Q${x0 + w},${by + bh} ${x0 + w - rr},${by + bh}H${x0}Z`, fill: d.color || (d.flagged ? "var(--crit)" : "var(--s1)") }));
-    g.append(sv("text", { x: x0 + w + 6, y: yy + rowH / 2 + 4, class: "lbl-ink", style: "paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round" }, opt.fmt(d.v) + (d.sub ? "  " + d.sub : "")));
+    const mx = (d.mark != null && !isNaN(d.mark)) ? x(d.mark) : null;
+    if (mx != null) g.append(sv("circle", { cx: mx, cy: by + bh / 2, r: 6, fill: "var(--card)", stroke: "var(--s2)", "stroke-width": 2.5 }));
+    g.append(sv("text", { x: Math.max(x0 + w, mx != null ? mx + 6 : 0) + 6, y: yy + rowH / 2 + 4, class: "lbl-ink", style: "paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round" }, opt.fmt(d.v) + (d.sub ? "  " + d.sub : "")));
     const hit = sv("rect", { x: 0, y: yy, width: W, height: rowH, fill: "transparent" });
     hit.addEventListener("mousemove", ev => showTip(ev, d.tipTitle || d.label, d.tip || [["Value", opt.fmt(d.v)]]));
     hit.addEventListener("mouseleave", hideTip);
@@ -492,17 +568,24 @@ function renderOverview(rows) {
   stackedBars($("ch-svtrend"), months.map(monthLabel), rsIdx.map(i => ({ name: RS[i], color: reasonColors[i], values: months.map(m => (byM.get(m) || []).filter(j => j.rs === i).length) })), { label: "Second visits by month and reason" });
   // ranking (top 12 lowest)
   const top = ft.filter(d => d.n >= 5).slice(0, 12);
-  hBars($("ch-rank"), top.map(d => ({ label: F[d.f][0] + " · " + F[d.f][2], v: d.rate, flagged: d.flagged, sub: `(${fmt(d.n)} jobs)`, tipTitle: F[d.f][0] + " · " + F[d.f][2], tip: [["First-time-fix", pct(d.rate)], ["Jobs", fmt(d.n)], ["Second visits", fmt(d.sv)], ["…missing part", fmt(d.svMiss)], ["Category", F[d.f][1]]], onClick: () => openFault(d.f) })), { fmt: v => pct(v, 1), max: 1, ref: TH.faultFtf, refLabel: "70%", labelW: 220, maxChars: 34, label: "Fault codes ranked by first-time-fix" });
+  hBars($("ch-rank"), top.map(d => ({ label: F[d.f][0] + " · " + F[d.f][2], v: d.rate, mark: d.tn ? d.rModel : null, flagged: d.flagged, sub: d.tn ? `→ model ${pct(d.rModel, 0)}` : `(${fmt(d.n)} jobs)`, tipTitle: F[d.f][0] + " · " + F[d.f][2], tip: [["First-time-fix (filter)", pct(d.rate)], ["Jobs", fmt(d.n)], ["Missing-part 2nd visits", fmt(d.svMiss)], ["Test months: jobs", fmt(d.tn)], ["…FTF today", pct(d.rToday)], ["…with phase 1 kit", pct(d.rRule)], ["…with model list", pct(d.rModel)]], onClick: () => openFault(d.f) })), { fmt: v => pct(v, 1), max: 1, ref: TH.faultFtf, refLabel: "70%", labelW: 220, maxChars: 34, label: "Fault codes ranked by first-time-fix" });
   // reasons
   hBars($("ch-reasons"), rsIdx.map(i => ({ label: RS[i], v: a.sv ? a.reasons[i] / a.sv : 0, color: reasonColors[i], sub: `(${fmt(a.reasons[i])})`, tip: [["Second visits", fmt(a.reasons[i])], ["Share", pct(a.sv ? a.reasons[i] / a.sv : 0)]] })), { fmt: v => pct(v, 0), max: 1, labelW: 150, maxChars: 24, label: "Second-visit reasons" });
   // flags
   const parts = partStats(rows); const pFlag = [...parts.values()].filter(p => p.need >= TH.partMin && p.miss / p.need > TH.partMiss).length;
   const tFlag = techTable(rows).filter(d => d.flagged).length;
-  const fr = (rule, small, n, go) => el("div", { class: "flagrow" }, el("div", { class: "rule" }, rule, el("small", { text: small })), el("div", { style: "display:flex;align-items:center;gap:10px" }, el("span", { class: "n" + (n ? "" : " zero"), text: String(n) }), el("button", { class: "btn", text: "View", onclick: go })));
+  const fr = (rule, small, n, go, isModel, good) => el("div", { class: "flagrow", style: isModel ? "margin-left:18px;background:var(--accent-bg)" : "" }, el("div", { class: "rule" }, isModel ? el("b", { text: "Model · " }) : el("b", { text: "Phase 1 · " }), rule, el("small", { text: small })), el("div", { style: "display:flex;align-items:center;gap:10px" }, el("span", { class: "n" + ((good || !n) ? " zero" : ""), text: typeof n === "number" ? fmt(n) : n }), go ? el("button", { class: "btn", text: "View", onclick: go }) : null));
+  const tRows = rows.filter(j => j.test);
+  const ftT = faultTable(tRows); const stillF = ftT.filter(d => d.n >= TH.faultMin && d.rModel < TH.faultFtf).length;
+  const ttT = techTable(tRows); const stillT = ttT.filter(d => d.n >= 15 && d.rModel < TH.techFtf).length;
+  const avoidM = tRows.filter(j => !j.ftf && j.fixModel).length, avoidR = tRows.filter(j => !j.ftf && j.fixRule).length;
   $("flaglist").replaceChildren(
     fr("Fault code FTF < 70%", "minimum 30 jobs in filter", nFlag, () => setTab("parts")),
+    fr("…still < 70% with the model's parts list", tRows.length ? `test months, min 30 jobs · ${ftT.filter(d => d.n >= TH.faultMin && d.rToday < TH.faultFtf).length} were below 70% before` : "no test-month jobs in this filter", tRows.length ? stillF : "–", () => setTab("model"), true),
     fr("Part missing from van > 20% of the time", "missing ÷ needed, minimum 10 uses", pFlag, () => { setTab("parts"); const h = $("tbl-freq"); h._st.key = "missRate"; h._st.dir = "desc"; renderParts(filtered()); }),
-    fr("Technician FTF < 70%", "minimum 30 jobs in filter", tFlag, () => { setTab("people"); const h = $("tbl-techs"); h._st.key = "rate"; h._st.dir = "asc"; renderPeople(filtered()); })
+    fr("Second visits the model list avoids", tRows.length ? `test months · phase 1 kit avoids ${fmt(avoidR)} · ≈ ${fmt(avoidM * C_SV)} TL saved` : "no test-month jobs in this filter", tRows.length ? avoidM : "–", () => setTab("model"), true, true),
+    fr("Technician FTF < 70%", "minimum 30 jobs in filter", tFlag, () => { setTab("people"); const h = $("tbl-techs"); h._st.key = "rate"; h._st.dir = "asc"; renderPeople(filtered()); }),
+    fr("…still < 70% with the model's parts list", tRows.length ? "test months, min 15 jobs" : "no test-month jobs in this filter", tRows.length ? stillT : "–", () => { setTab("people"); const h = $("tbl-techs"); h._st.key = "rmodel"; h._st.dir = "asc"; renderPeople(filtered()); }, true)
   );
   // category
   const ct = [...groupBy(rows, j => j.c)].map(([c, rs]) => ({ c, ...agg(rs) })).sort((x, y) => y.rate - x.rate);
@@ -525,6 +608,7 @@ function faultDetail(rs, f) {
   return { a, ps, flagged: a.n >= TH.faultMin && a.rate < TH.faultFtf };
 }
 function renderParts(rows) {
+  renderPlanner();
   // selector
   const ft = faultTable(rows).sort((x, y) => x.rate - y.rate);
   const sel = $("faultSel"); const prev = S.fault;
@@ -581,6 +665,7 @@ function renderPeople(rows) {
     { key: "svMiss", label: "…missing part", num: true, get: r => r.svMiss, text: r => fmt(r.svMiss) },
     { key: "missShare", label: "Missing-part share", num: true, get: r => isNaN(r.missShare) ? -1 : r.missShare, text: r => pct(r.missShare) },
     { key: "days", label: "Avg days to 2nd visit", num: true, get: r => isNaN(r.avgSvDays) ? -1 : r.avgSvDays, text: r => isNaN(r.avgSvDays) ? "–" : r.avgSvDays.toFixed(1) },
+    { key: "rmodel", label: "FTF with model list (test)", num: true, get: r => isNaN(r.rModel) ? 2 : r.rModel, text: r => r.tn ? `${pct(r.rToday, 0)} → ${pct(r.rModel, 0)}` : "–" },
     { key: "flag", label: "Flag", get: r => r.flagged ? "flag" : "", render: r => r.flagged ? flagTag("FTF < 70%") : el("span", { class: "ok", text: "—" }) },
   ], tt, { sortKey: "rate", sortDir: "asc", placeholder: "Search technician, region, city…", onRow: r => openTech(r.t) });
 }
@@ -599,6 +684,10 @@ function renderJobs(rows) {
     { key: "miss", label: "Missing on van", get: r => r.miss.map(p => P[p][1]).join(", ") || "", render: r => r.miss.length ? el("span", { style: "color:var(--crit)", text: r.miss.map(p => P[p][1]).join(", ") }) : "" },
     { key: "out", label: "Outcome", get: r => r.ftf ? "Fixed first visit" : "2nd visit: " + RS[r.rs] },
     { key: "days", label: "Days to fix", num: true, get: r => r.days },
+    { key: "amodel", label: "Appliance model", get: r => MDL[r.md] },
+    { key: "ml", label: "Model parts list", get: r => r.ml.map(p => P[p][1]).join(", ") || "none" },
+    { key: "fm", label: "Model list fixes it?", get: r => r.ftf ? "already fixed" : r.fixModel ? "yes" : r.npi ? "no: non-part issue" : "no: part missed", render: r => r.ftf ? el("span", { class: "ok", text: "already fixed" }) : r.fixModel ? el("span", { class: "carry", text: "✓ yes" }) : el("span", { class: "skip", text: r.npi ? "no: non-part issue" : "no: part missed" }) },
+    { key: "split", label: "Set", get: r => r.test ? "test" : "train" },
   ], rows, { sortKey: "date", sortDir: "desc", placeholder: "Search job, fault code, part, technician, city…", pageSize: 50, onRow: r => openJob(r) });
 }
 
@@ -662,21 +751,155 @@ function openJob(j) {
   const fr = filtered(x => x.f === j.f); const ps = partStats(fr); const kit = [...ps.values()].filter(p => p.need / fr.length >= TH.kit).map(p => p.p);
   add("Suggested kit for this fault", kit.length ? kit.map(p => P[p][1]).join(", ") : "none");
   add("Kit would have covered it?", j.need.every(p => kit.includes(p)) ? "Yes" : "No — needed " + j.need.filter(p => !kit.includes(p)).map(p => P[p][1]).join(", "));
+  add("Appliance model", MDL[j.md]);
+  const mt = el("table", { class: "mini" }, el("thead", {}, el("tr", {}, el("th", { text: "Part" }), el("th", { class: "num", text: "Model probability" }), el("th", { class: "num", text: "Threshold" }), el("th", { text: "On list?" }), el("th", { text: "Needed?" }))));
+  const tb = el("tbody"); for (const [p, v] of j.mp) tb.append(el("tr", {}, el("td", { text: P[p][1] }), el("td", { class: "num", text: v + "%" }), el("td", { class: "num", text: pct(MR.thr[p], 0) }), el("td", {}, j.ml.includes(p) ? el("span", { class: "carry", text: "✓ carry" }) : el("span", { class: "skip", text: "skip" })), el("td", { text: j.need.includes(p) ? (j.miss.includes(p) ? "yes, not on van" : "yes") : "no" }))); mt.append(tb);
+  add("Model parts list", el("div", {}, mt, el("p", { style: "font-size:12px;color:var(--muted);margin:6px 0 0", text: (j.test ? "Test job: the model never saw it. " : "Training job: the model learned from it, so this is in-sample. ") + (j.ftf ? "Fixed first time anyway." : j.fixModel ? "With this list the second visit would have been avoided." : j.npi ? "The list would not help: the second visit had a non-part cause." : "The list missed a needed part.") })));
   openDrawer(el("div", {}, el("h2", { text: "Job " + j.id }), el("p", { style: "color:var(--ink2);margin:2px 0 14px", text: "Job card" }), el("div", { class: "card" }, dl)));
+}
+
+
+// ---------- phase 2: planner ----------
+const plInit = { done: false };
+function renderPlanner() {
+  const fS = $("plFault"), mS = $("plModel"), aS = $("plAge"), rS = $("plRegion");
+  if (!plInit.done) {
+    fS.replaceChildren(...F.map((f, i) => el("option", { value: i, text: `${f[0]} · ${f[2]} (${f[1]})` })));
+    aS.replaceChildren(...Array.from({ length: 15 }, (_, i) => el("option", { value: i, text: i + (i === 14 ? "+" : "") })));
+    rS.replaceChildren(...R.map((r, i) => el("option", { value: i, text: r })));
+    fS.value = F.findIndex(f => f[0] === "RF-E01"); aS.value = 6; rS.value = R.indexOf("Akdeniz");
+    const fillM = () => { const ms = MR.fault_models[fS.value]; const prev = +mS.value; mS.replaceChildren(...ms.map(m => el("option", { value: m, text: MDL[m] }))); if (ms.includes(prev)) mS.value = prev; };
+    fillM(); mS.value = MR.fault_models[fS.value].includes(MDL.indexOf("RF NoFrost Inverter")) ? MDL.indexOf("RF NoFrost Inverter") : mS.value;
+    fS.onchange = () => { fillM(); drawPlanner(); }; [mS, aS, rS].forEach(x => x.onchange = drawPlanner);
+    plInit.done = true;
+  }
+  drawPlanner();
+}
+function drawPlanner() {
+  const f = +$("plFault").value, md = +$("plModel").value, age = +$("plAge").value, r = +$("plRegion").value;
+  const g = ((MR.grid[f + "|" + md] || {})[r]) || {};
+  const rows = Object.entries(g).map(([p, arr]) => ({ p: +p, v: arr[age] / 100 })).sort((a, b) => b.v - a.v);
+  const kit = MR.rule_kit[f] || [];
+  const t = el("table", { class: "mini" }, el("thead", {}, el("tr", {}, ...["Part", "Probability", "Carry threshold", "Model says", "Phase 1 kit", "Van stock"].map((h, i) => el("th", { class: i === 1 || i === 2 || i === 5 ? "num" : "", text: h })))));
+  const tb = el("tbody");
+  for (const d of rows) {
+    const carry = d.v > MR.thr[d.p];
+    tb.append(el("tr", {}, el("td", {}, el("b", { text: P[d.p][1] }), el("div", { style: "font-size:11px;color:var(--muted)", text: P[d.p][0] + " · cost tier " + MR.tier[d.p] })),
+      el("td", { class: "num" }, el("span", { class: "pbar", style: `width:${Math.round(d.v * 60)}px` }), pct(d.v, 0)), el("td", { class: "num", text: pct(MR.thr[d.p], 0) }),
+      el("td", {}, carry ? el("span", { class: "carry", text: "✓ Carry" }) : el("span", { class: "skip", text: "Skip" })),
+      el("td", {}, kit.includes(d.p) ? el("span", { class: "kit", text: "✓ Kit" }) : el("span", { class: "skip", text: "—" })), el("td", { class: "num", text: pct(P[d.p][2], 0) })));
+  }
+  t.append(tb);
+  const list = rows.filter(d => d.v > MR.thr[d.p]).map(d => P[d.p][1]);
+  $("plTable").replaceChildren(t, el("p", { style: "font-size:13px;margin:10px 0 0" }, el("b", { text: "Load before leaving: " }), list.length ? list.join(", ") : "nothing extra beyond normal van stock"));
+  const tj = JOBS.filter(j => j.test && j.f === f && j.md === md), ta = agg(tj);
+  const tf = JOBS.filter(j => j.test && j.f === f), tfa = agg(tf);
+  const row = (k, a, b, c) => el("tr", {}, el("td", { text: k }), el("td", { class: "num", text: a }), el("td", { class: "num", text: b }), el("td", { class: "num", text: c }));
+  $("plTest").replaceChildren(el("div", { class: "card", style: "background:var(--surface)" },
+    el("h3", { text: "What this list did on test jobs" }),
+    el("p", { class: "desc", text: `Test months Aug–Oct 26. Each test job used its own model list (its own age and region).` }),
+    el("table", { class: "mini" }, el("thead", {}, el("tr", {}, el("th", { text: "" }), el("th", { class: "num", text: "Today" }), el("th", { class: "num", text: "Phase 1 kit" }), el("th", { class: "num", text: "Model list" }))),
+      el("tbody", {}, row(`${F[f][0]} + ${MDL[md]} (${fmt(ta.n)} jobs)`, pct(ta.rToday), pct(ta.rRule), pct(ta.rModel)), row(`${F[f][0]}, all models (${fmt(tfa.n)} jobs)`, pct(tfa.rToday), pct(tfa.rRule), pct(tfa.rModel)))),
+    el("p", { style: "font-size:12px;color:var(--ink2);margin-top:8px", text: "First-time-fix rate = jobs where every part missing from the van was on the list and there was no non-part issue ÷ test jobs." })));
+}
+
+// ---------- phase 2: segments ----------
+function renderSegments(rows) {
+  lineChart($("ch-elbow"), MR.elbow.map(e => ({ label: "k=" + e.k, v: e.inertia, tip: [["Inertia", e.inertia.toFixed(2)]] })), { fmt: v => v.toFixed(1), min: 0, vline: MR.elbow.findIndex(e => e.k === MR.K), vlineLabel: "chosen k = " + MR.K, noLast: true, height: 200, label: "Elbow chart" });
+  lineChart($("ch-sil"), MR.silhouette.map(e => ({ label: "k=" + e.k, v: e.silhouette, tip: [["Silhouette", e.silhouette.toFixed(3)]] })), { fmt: v => v.toFixed(2), min: 0, max: 0.8, vline: MR.silhouette.findIndex(e => e.k === MR.K), vlineLabel: "chosen k = " + MR.K, noLast: true, height: 200, label: "Silhouette chart" });
+  const bySeg = groupBy(rows, j => j.seg);
+  const cards = MR.segs.map(s => {
+    const rs = bySeg.get(s.id) || []; const a = agg(rs); const fcs = F.map((_, i) => i).filter(i => MR.segment_of[i] === s.id);
+    const ps = [...partStats(rs).values()].sort((x, y) => y.need - x.need).slice(0, 6);
+    const tr = rs.filter(j => j.test); const avoid = tr.filter(j => !j.ftf && j.fixModel).length;
+    return { s, a, fcs, ps, avoid, tn: tr.length };
+  }).sort((x, y) => y.a.svMiss - x.a.svMiss);
+  $("segCards").replaceChildren(...cards.map(({ s, a, fcs, ps, avoid, tn }) => el("div", { class: "card seg", id: "seg-" + s.id },
+    el("h3", {}, el("span", { text: s.name }), el("span", { style: "font-size:12px;color:var(--muted);font-weight:500", text: s.mix.slice(0, 2).map(m => `${m[0]} ${Math.round(m[1] * 100)}%`).join(" · ") })),
+    el("div", { class: "chips" }, ...fcs.map(i => el("button", { class: "chip", style: "cursor:pointer", title: F[i][2], text: F[i][0], onclick: () => openFault(i) }))),
+    el("div", { class: "nums" },
+      el("div", {}, el("span", { text: "Size" }), el("b", { text: fmt(a.n) }), el("span", { text: `jobs · ${fcs.length} fault codes` })),
+      el("div", {}, el("span", { text: "Value at stake" }), el("b", { text: fmt(a.svMiss * C_SV) + " TL" }), el("span", { text: `${fmt(a.svMiss)} missing-part 2nd visits × 900 TL` })),
+      el("div", {}, el("span", { text: "FTF today → model (test)" }), el("b", { text: tn ? `${pct(a.rToday, 0)} → ${pct(a.rModel, 0)}` : "–" }), el("span", { text: tn ? `${fmt(avoid)} 2nd visits avoided` : "no test jobs in filter" }))),
+    el("div", { class: "lbl2", text: "Kit: most used parts" }),
+    el("div", { style: "font-size:12.5px;color:var(--ink2)", text: ps.map(p => `${P[p.p][1]} (${fmt(p.need)})`).join(" · ") || "–" }),
+    el("div", { class: "action" }, el("b", { text: "Action: " }), s.action))));
+  const ft = faultTable(rows);
+  dataTable($("tbl-seg"), [
+    { key: "seg", label: "Segment", get: r => MR.segs[MR.segment_of[r.f]].name },
+    { key: "code", label: "Fault code", get: r => F[r.f][0] },
+    { key: "desc", label: "Fault", get: r => F[r.f][2] },
+    { key: "cat", label: "Category", get: r => F[r.f][1] },
+    { key: "n", label: "Jobs", num: true, get: r => r.n, text: r => fmt(r.n) },
+    { key: "rate", label: "FTF", num: true, get: r => r.rate, text: r => pct(r.rate) },
+    { key: "svMiss", label: "Missing-part 2nd visits", num: true, get: r => r.svMiss, text: r => fmt(r.svMiss) },
+    { key: "cost", label: "Cost of those", num: true, get: r => r.svMiss * C_SV, text: r => fmt(r.svMiss * C_SV) + " TL" },
+  ], ft, { sortKey: "seg", sortDir: "asc", placeholder: "Search segment, fault code…", onRow: r => openFault(r.f) });
+}
+
+// ---------- phase 2: model page ----------
+function renderModel() {
+  const pol = Object.fromEntries(MR.policies.map(p => [p.key, p]));
+  const best = MR.policies.reduce((a, b) => a.cost100 < b.cost100 ? a : b).key;
+  const short = { today: "Today (van stock)", rule: "Phase 1 kit rule", avg: "Average baseline", model: "Model" };
+  $("mKpis").replaceChildren(
+    kpi("Test jobs", fmt(MR.n_test), "Aug – Oct 26, never seen in training", `Trained on ${fmt(MR.n_train)} jobs, Sep 25 – Jul 26.`),
+    kpi("FTF with model list", pct(pol.model.ftf), `today ${pct(pol.today.ftf)} · phase 1 kit ${pct(pol.rule.ftf)}`, "Test jobs fixed first time ÷ test jobs."),
+    kpi("Second visits avoided", fmt(pol.today.sv - pol.model.sv), `of ${fmt(pol.today.sv)} on test jobs (${pct((pol.today.sv - pol.model.sv) / pol.today.sv, 0)})`, "Today's second visits − second visits with the model list."),
+    kpi("Cost per 100 jobs", fmt(Math.round(pol.model.cost100)) + " TL", `phase 1 kit ${fmt(Math.round(pol.rule.cost100))} · average ${fmt(Math.round(pol.avg.cost100))}`, "Second visits × 900 TL + unused carried parts × carrying cost, per 100 jobs."),
+    kpi("Parts on the list per job", pol.model.list_size.toFixed(2), `average baseline ${pol.avg.list_size.toFixed(2)} for a similar FTF`, "Average size of the model's parts list."));
+  $("polDesc").textContent = `Every policy loads the normal van stock plus its own list. ${pol.model.name}. Best value in each column is green.`;
+  const cols = [["ftf", "FTF", v => pct(v), "max"], ["sv", "Second visits", v => fmt(v), "min"], ["list_size", "Parts on list / job", v => v.toFixed(2), null], ["unused", "Unused parts carried / job", v => v.toFixed(2), "min"], ["covered", "List covers all needed parts", v => pct(v), "max"], ["cost100", "Cost / 100 jobs", v => fmt(Math.round(v)) + " TL", "min"]];
+  const bestOf = {}; for (const [k, , , dir] of cols) if (dir) { const vals = MR.policies.filter(p => p.key !== "today" || k !== "unused").map(p => p[k]); bestOf[k] = dir === "max" ? Math.max(...vals) : Math.min(...vals); }
+  const t = el("table", { class: "mini" }, el("thead", {}, el("tr", {}, el("th", { text: "Policy" }), ...cols.map(c => el("th", { class: "num", text: c[1] })))));
+  const tb = el("tbody");
+  for (const p of MR.policies) tb.append(el("tr", { style: p.key === "model" ? "background:var(--accent-bg)" : "" }, el("td", {}, el("b", { text: short[p.key] }), el("div", { style: "font-size:11px;color:var(--muted)", text: p.name.split(": ")[1] || "" })), ...cols.map(([k, , f, dir]) => el("td", { class: "num" + (dir && p[k] === bestOf[k] && !(p.key === "today" && k === "unused") ? " best" : ""), text: f(p[k]) }))));
+  t.append(tb); $("tbl-pol").replaceChildren(el("div", { class: "scrollx" }, t));
+  hBars($("ch-polcost"), MR.policies.map(p => ({ label: short[p.key], v: p.cost100, color: p.key === best ? "var(--good)" : "var(--s1)", tip: [["Cost / 100 jobs", fmt(Math.round(p.cost100)) + " TL"], ["Second visits", fmt(p.sv)], ["Unused parts / job", p.unused.toFixed(2)]] })), { fmt: v => fmt(Math.round(v)) + " TL", labelW: 150, maxChars: 24, label: "Cost per 100 jobs by policy" });
+  hBars($("ch-polftf"), MR.policies.map(p => ({ label: short[p.key], v: p.ftf, tip: [["FTF", pct(p.ftf)], ["Second visits", fmt(p.sv)]] })), { fmt: v => pct(v), max: 1, ref: 0.7, refLabel: "70%", labelW: 150, maxChars: 24, label: "FTF by policy" });
+  const fname = { fault_code: "Fault code", appliance_model: "Appliance model", product_age_years: "Appliance age", region: "Region" };
+  hBars($("ch-drivers"), MR.drivers.map(d => ({ label: fname[d.feature], v: d.increase, tip: [["Log-loss increase", d.increase.toFixed(4)]] })), { fmt: v => v.toFixed(3), labelW: 130, maxChars: 22, label: "Drivers" });
+  const lt = el("table", { class: "mini" }, el("thead", {}, el("tr", {}, el("th", { text: "Relationship built into the data" }), el("th", { text: "Model found (probability)" }))));
+  const ltb = el("tbody"); for (const l of MR.learned) ltb.append(el("tr", {}, el("td", {}, el("b", { text: l.rel }), el("div", { style: "font-size:11px;color:var(--muted)", text: l.text })), el("td", { text: `${l.a}: ${pct(l.pa, 0)} → ${l.b}: ${pct(l.pb, 0)}` })));
+  lt.append(ltb); $("learned").replaceChildren(el("h4", { class: "sub-h", text: "Did it find what we built in?" }), lt);
+  const q = MR.quality;
+  $("qDesc").textContent = "Pooled over every candidate part of every test job. AUC: higher is better; log loss: lower is better. The model was chosen on a validation slice inside the training months (train Sep–May, validate Jun–Jul).";
+  const qt = el("table", { class: "mini" }, el("thead", {}, el("tr", {}, el("th", { text: "Test months" }), el("th", { class: "num", text: "AUC" }), el("th", { class: "num", text: "Avg precision" }), el("th", { class: "num", text: "Log loss" }))),
+    el("tbody", {}, el("tr", {}, el("td", { text: "Fault-code average (baseline)" }), el("td", { class: "num", text: q.avg.auc.toFixed(3) }), el("td", { class: "num", text: q.avg.ap.toFixed(3) }), el("td", { class: "num", text: q.avg.logloss.toFixed(3) })),
+      el("tr", { style: "background:var(--accent-bg)" }, el("td", {}, el("b", { text: "Model" })), el("td", { class: "num best", text: q.model.auc.toFixed(3) }), el("td", { class: "num best", text: q.model.ap.toFixed(3) }), el("td", { class: "num best", text: q.model.logloss.toFixed(3) }))));
+  const st = el("table", { class: "mini" }, el("thead", {}, el("tr", {}, el("th", { text: "Validation (Jun–Jul 26)" }), el("th", { class: "num", text: "Log loss" }), el("th", { class: "num", text: "AUC" }))),
+    el("tbody", {}, ...MR.selection.map(r => el("tr", { style: r.name.includes("C=0.3") ? "background:var(--accent-bg)" : "" }, el("td", { text: r.name + (r.name.includes("C=0.3") ? "  ← chosen" : "") }), el("td", { class: "num", text: r.logloss.toFixed(4) }), el("td", { class: "num", text: r.auc.toFixed(4) })))));
+  $("quality").replaceChildren(qt, el("h4", { class: "sub-h", style: "margin-top:12px", text: "Model choice" }), st);
+  const L = MR.left;
+  $("errDesc").textContent = `With the model list, ${fmt(L.non_part + L.missed_part)} test jobs still needed a second visit: ${fmt(L.non_part)} for a non-part reason (wrong diagnosis, failed repair, customer away — no parts list can fix these) and only ${fmt(L.missed_part)} because the list missed a part. The misses are mostly expensive parts with a high carry threshold.`;
+  const bf = MR.by_fault.filter(d => d.n >= 20).sort((a, b) => a.model - b.model).slice(0, 8);
+  hBars($("ch-errfault"), bf.map(d => ({ label: F[d.f][0] + " · " + F[d.f][2], v: d.model, mark: d.rule, sub: `(${d.n} jobs)`, tip: [["Model list", pct(d.model)], ["Phase 1 kit", pct(d.rule)], ["Today", pct(d.today)], ["Test jobs", fmt(d.n)]], onClick: () => openFault(d.f) })), { fmt: v => pct(v, 0), max: 1, labelW: 200, maxChars: 30, label: "Lowest model FTF by fault code" });
+  const tt = (title, arr, unit) => el("div", {}, el("h4", { class: "sub-h", text: title }), el("table", { class: "mini" }, el("tbody", {}, ...arr.slice(0, 6).map(([p, n]) => el("tr", {}, el("td", { text: P[p][1] }), el("td", { class: "num", text: `${fmt(n)} ${unit}` }), el("td", { class: "num", style: "color:var(--muted)", text: "threshold " + pct(MR.thr[p], 0) }))))));
+  $("errParts").replaceChildren(tt("Missed: needed, not on the van, not on the list", MR.missed, "jobs"), tt("Carried for nothing: on the list, not needed", MR.over, "jobs"),
+    el("p", { style: "font-size:12px;color:var(--ink2);margin-top:8px", text: "Cheap parts are listed generously (threshold 3%) and expensive ones only when likely (25%): that is the cost rule at work, not an error. Compressors and drive motors are missed because they are expensive and their probability rarely passes 25%." }));
+  const li = (b, t) => el("li", {}, el("b", { text: b }), " " + t);
+  $("setup").replaceChildren(el("ul", { style: "margin:0;padding-left:18px;font-size:13px;line-height:1.6" },
+    li("Prediction:", "for each booked job, the probability that each candidate part of its fault code is needed (multi-label, one logistic regression per part)."),
+    li("Features (known at booking):", "fault code, appliance model, appliance age, region, plus fault × model and fault × region pairs and a 'new appliance' flag (age ≤ 1)."),
+    li("Dropped (only known after the visit):", "parts needed count, missing parts, non-part issue, first-time fix, second visit, its reason and date, days to resolve."),
+    li("Split:", `train Sep 25 – Jul 26 (${fmt(MR.n_train)} jobs), test Aug – Oct 26 (${fmt(MR.n_test)} jobs). Set aside first, by time, no shuffling, used once.`),
+    li("Threshold:", `carry a part if p × 900 TL > (1 − p) × carrying cost, i.e. p > cost ÷ (cost + 900). Carrying cost: cheap 30 TL → 3%, mid 90 TL → 9%, expensive 300 TL → 25%. Not 0.5.`),
+    li("Baselines:", "today's van stock; the phase 1 rule (parts in ≥ 30% of the fault code's jobs); and the fault-code average with the same cost threshold.")));
 }
 
 // ---------- wiring ----------
 function fillSelect(sel, items, allLabel) { sel.replaceChildren(...(allLabel ? [el("option", { value: -1, text: allLabel })] : []), ...items.map((t, i) => el("option", { value: i, text: t }))); }
 fillSelect($("fFrom"), M.map((_, i) => monthLabel(i))); fillSelect($("fTo"), M.map((_, i) => monthLabel(i)));
 $("fFrom").value = S.from; $("fTo").value = S.to;
-fillSelect($("fRegion"), R, "All regions"); fillSelect($("fBrand"), B, "All brands"); fillSelect($("fCat"), C, "All categories"); fillSelect($("fWar"), WAR, "All");
+fillSelect($("fRegion"), R, "All regions"); fillSelect($("fBrand"), B, "All brands"); fillSelect($("fCat"), C, "All categories"); fillSelect($("fWar"), WAR, "All"); fillSelect($("fMdl"), MDL, "All models");
 $("fFrom").onchange = e => { S.from = +e.target.value; if (S.from > S.to) { S.to = S.from; $("fTo").value = S.to; } update(); };
 $("fTo").onchange = e => { S.to = +e.target.value; if (S.to < S.from) { S.from = S.to; $("fFrom").value = S.from; } update(); };
 $("fRegion").onchange = e => { S.r = +e.target.value; update(); };
 $("fBrand").onchange = e => { S.b = +e.target.value; update(); };
 $("fCat").onchange = e => { S.c = +e.target.value; update(); };
 $("fWar").onchange = e => { S.w = +e.target.value; update(); };
-$("reset").onclick = () => { Object.assign(S, { from: 0, to: M.length - 1, r: -1, b: -1, c: -1, w: -1 }); ["fRegion", "fBrand", "fCat", "fWar"].forEach(id => $(id).value = -1); $("fFrom").value = 0; $("fTo").value = M.length - 1; update(); };
+$("fMdl").onchange = e => { S.md = +e.target.value; update(); };
+$("reset").onclick = () => { Object.assign(S, { from: 0, to: M.length - 1, r: -1, b: -1, c: -1, w: -1, md: -1 }); ["fRegion", "fBrand", "fCat", "fWar", "fMdl"].forEach(id => $(id).value = -1); $("fFrom").value = 0; $("fTo").value = M.length - 1; update(); };
 $("faultSel").onchange = e => { S.fault = +e.target.value; renderParts(filtered()); };
 $("openFault").onclick = () => S.fault != null && openFault(S.fault);
 document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => setTab(b.dataset.tab)));
@@ -684,12 +907,12 @@ function setTab(t) { S.tab = t; document.querySelectorAll(".tab").forEach(b => b
 function render() {
   const rows = filtered();
   $("filterCount").textContent = fmt(rows.length) + " jobs match";
-  if (S.tab === "overview") renderOverview(rows); else if (S.tab === "parts") renderParts(rows); else if (S.tab === "people") renderPeople(rows); else renderJobs(rows);
+  if (S.tab === "overview") renderOverview(rows); else if (S.tab === "parts") renderParts(rows); else if (S.tab === "people") renderPeople(rows); else if (S.tab === "jobs") renderJobs(rows); else if (S.tab === "segments") renderSegments(rows); else renderModel();
 }
 function update() { ["tbl-freq", "tbl-techs", "tbl-jobs"].forEach(id => { const h = $(id); if (h._st) h._st.page = 0; }); render(); }
 let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(render, 150); });
 render();
-window.__UC19 = { JOBS, agg, filtered, faultTable, S };
+window.__UC19 = { JOBS, agg, filtered, faultTable, S, MR };
 })();
 </script>
 </body>

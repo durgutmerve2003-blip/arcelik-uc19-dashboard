@@ -1,69 +1,72 @@
-part_code,part_name,assumed_van_stock_rate
-P-WM-DP,Drain pump (WM),0.92
-P-WM-FLT,Pump filter (WM),0.95
-P-WM-DH,Drain hose (WM),0.88
-P-WM-CB,Carbon brushes,0.93
-P-WM-MOT,Drive motor (WM),0.4
-P-WM-BLT,Drive belt (WM),0.9
-P-WM-MCB,Motor control board (WM),0.45
-P-WM-DG,Door gasket (WM),0.8
-P-WM-IH,Inlet hose,0.94
-P-WM-TSK,Tub seal kit,0.5
-P-WM-DD,Detergent drawer,0.7
-P-WM-HE,Heating element (WM),0.88
-P-NTC,NTC temperature sensor,0.95
-P-WM-DL,Door lock (WM),0.93
-P-WM-DHN,Door handle (WM),0.75
-P-WM-MB,Main control board (WM),0.38
-P-WM-DB,Display board (WM),0.45
-P-PWR,Power cable / EMI filter,0.85
-P-WM-BRG,Drum bearing kit,0.35
-P-WM-SA,Shock absorber pair,0.82
-P-WM-CW,Counterweight bolt set,0.9
-P-DW-DP,Drain pump (DW),0.9
-P-DW-FS,Filter set (DW),0.93
-P-DW-WP,Wash pump (DW),0.62
-P-DW-SA,Spray arm,0.85
-P-DW-DV,Diverter valve,0.55
-P-DW-AQ,Aquastop hose,0.78
-P-DW-DS,Door seal (DW),0.8
-P-FLS,Float switch,0.88
-P-DW-HP,Heater pump (DW),0.58
-P-DW-MB,Main control board (DW),0.4
-P-DW-DB,Display board (DW),0.48
-P-RF-CMP,Compressor (RF),0.25
-P-RF-SR,Start relay (RF),0.92
-P-GAS,Refrigerant recharge kit,0.85
-P-RF-TH,Thermostat (RF),0.88
-P-RF-DH,Defrost heater,0.72
-P-RF-DS,Defrost sensor,0.9
-P-RF-EF,Evaporator fan,0.7
-P-RF-DT,Drain tube heater,0.8
-P-RF-WF,Water filter (RF),0.75
-P-RF-CF,Condenser fan,0.68
-P-RF-DG,Door gasket (RF),0.62
-P-RF-LED,LED lamp (RF),0.95
-P-RF-IM,Ice maker unit,0.3
-P-RF-WV,Water inlet valve (RF),0.78
-P-OV-BE,Bottom element (OV),0.8
-P-OV-TE,Top / grill element (OV),0.78
-P-OV-FE,Fan element (OV),0.75
-P-OV-FM,Fan motor (OV),0.7
-P-OV-TH,Oven thermostat,0.85
-P-OV-TS,Oven temperature sensor,0.88
-P-OV-HG,Door hinge (OV),0.82
-P-OV-GL,Inner door glass (OV),0.22
-P-DR-CU,Condenser unit (DR),0.4
-P-DR-HE,Heating element (DR),0.8
-P-DR-FM,Fan motor (DR),0.62
-P-DR-BLT,Drive belt (DR),0.92
-P-DR-TN,Belt tensioner (DR),0.82
-P-DR-DP,Drain pump (DR),0.78
-P-AC-CAP,Capacitor (AC),0.95
-P-AC-OPCB,Outdoor PCB (AC),0.35
-P-AC-IPCB,Indoor PCB (AC),0.42
-P-AC-CH,Condensate hose,0.95
-P-AC-DPAN,Drain pan (AC),0.5
-P-AC-CBL,Interconnect cable (AC),0.88
-P-AC-RC,Remote control (AC),0.82
-P-AC-RB,Receiver board (AC),0.55
+part_code,part_name,part_family,assumed_van_stock_rate,carry_cost_tier
+P-WM-DP,Drain pump (WM),Pump / drain,0.92,L
+P-WM-FLT,Pump filter (WM),Pump / drain,0.95,L
+P-WM-DH,Drain hose (WM),Pump / drain,0.88,L
+P-WM-CB,Carbon brushes,Motor / drive,0.93,L
+P-WM-MOT,Drive motor (WM),Motor / drive,0.4,H
+P-WM-BLT,Drive belt (WM),Motor / drive,0.9,L
+P-WM-MCB,Motor control board (WM),Electronics,0.45,H
+P-WM-DG,Door gasket (WM),Seal / water,0.8,M
+P-WM-IH,Inlet hose,Seal / water,0.94,L
+P-WM-TSK,Tub seal kit,Seal / water,0.5,M
+P-WM-DD,Detergent drawer,Seal / water,0.7,L
+P-WM-HE,Heating element (WM),Heating,0.88,M
+P-NTC,NTC temperature sensor,Sensor / control,0.95,L
+P-WM-DL,Door lock (WM),Mechanical / door,0.93,L
+P-WM-DHN,Door handle (WM),Mechanical / door,0.75,L
+P-WM-MB,Main control board (WM),Electronics,0.38,H
+P-WM-DB,Display board (WM),Electronics,0.45,M
+P-PWR,Power cable / EMI filter,Electronics,0.85,L
+P-WM-BRG,Drum bearing kit,Mechanical / door,0.35,H
+P-WM-SA,Shock absorber pair,Mechanical / door,0.82,M
+P-WM-CW,Counterweight bolt set,Mechanical / door,0.9,L
+P-DW-DP,Drain pump (DW),Pump / drain,0.9,L
+P-DW-FS,Filter set (DW),Pump / drain,0.93,L
+P-DW-WP,Wash pump (DW),Pump / drain,0.62,M
+P-DW-SA,Spray arm,Seal / water,0.85,L
+P-DW-DV,Diverter valve,Seal / water,0.55,M
+P-DW-AQ,Aquastop hose,Seal / water,0.78,L
+P-DW-DS,Door seal (DW),Seal / water,0.8,L
+P-FLS,Float switch,Sensor / control,0.88,L
+P-DW-HP,Heater pump (DW),Heating,0.58,M
+P-DW-MB,Main control board (DW),Electronics,0.4,H
+P-DW-DB,Display board (DW),Electronics,0.48,M
+P-DW-ADP,Auto-dose pump (DW),Pump / drain,0.4,M
+P-RF-CMP,Compressor (RF),Sealed system,0.25,H
+P-RF-SR,Start relay (RF),Sensor / control,0.92,L
+P-GAS,Refrigerant recharge kit,Sealed system,0.85,M
+P-RF-TH,Thermostat (RF),Sensor / control,0.88,L
+P-RF-INV,Inverter board (RF),Electronics,0.35,H
+P-RF-DH,Defrost heater,Heating,0.72,M
+P-RF-DS,Defrost sensor,Sensor / control,0.9,L
+P-RF-EF,Evaporator fan,Motor / drive,0.7,M
+P-RF-DT,Drain tube heater,Heating,0.8,L
+P-RF-WF,Water filter (RF),Seal / water,0.75,L
+P-RF-CF,Condenser fan,Motor / drive,0.68,M
+P-RF-DG,Door gasket (RF),Seal / water,0.62,M
+P-RF-LED,LED lamp (RF),Mechanical / door,0.95,L
+P-RF-IM,Ice maker unit,Mechanical / door,0.3,H
+P-RF-WV,Water inlet valve (RF),Seal / water,0.78,L
+P-OV-BE,Bottom element (OV),Heating,0.8,M
+P-OV-TE,Top / grill element (OV),Heating,0.78,M
+P-OV-FE,Fan element (OV),Heating,0.75,M
+P-OV-FM,Fan motor (OV),Motor / drive,0.7,M
+P-OV-TH,Oven thermostat,Sensor / control,0.85,L
+P-OV-TS,Oven temperature sensor,Sensor / control,0.88,L
+P-OV-HG,Door hinge (OV),Mechanical / door,0.82,L
+P-OV-GL,Inner door glass (OV),Mechanical / door,0.22,H
+P-DR-CU,Condenser unit (DR),Sealed system,0.4,H
+P-DR-HE,Heating element (DR),Heating,0.8,M
+P-DR-HPM,Heat-pump module (DR),Sealed system,0.25,H
+P-DR-FM,Fan motor (DR),Motor / drive,0.62,M
+P-DR-BLT,Drive belt (DR),Motor / drive,0.92,L
+P-DR-TN,Belt tensioner (DR),Motor / drive,0.82,L
+P-DR-DP,Drain pump (DR),Pump / drain,0.78,L
+P-AC-CAP,Capacitor (AC),Sensor / control,0.95,L
+P-AC-OPCB,Outdoor PCB (AC),Electronics,0.35,H
+P-AC-IPCB,Indoor PCB (AC),Electronics,0.42,H
+P-AC-CH,Condensate hose,Seal / water,0.95,L
+P-AC-DPAN,Drain pan (AC),Seal / water,0.5,M
+P-AC-CBL,Interconnect cable (AC),Electronics,0.88,L
+P-AC-RC,Remote control (AC),Electronics,0.82,L
+P-AC-RB,Receiver board (AC),Electronics,0.55,M

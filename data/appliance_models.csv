@@ -1,0 +1,17 @@
+appliance_model,category,share_in_category
+WM Classic 7kg,Washing machine,0.45
+WM SteamCure 9kg (inverter),Washing machine,0.35
+WM Compact 6kg,Washing machine,0.2
+DW Standard 60,Dishwasher,0.5
+DW AutoDose 60,Dishwasher,0.3
+DW Slim 45,Dishwasher,0.2
+RF Classic 2-door,Refrigerator,0.45
+RF NoFrost Inverter,Refrigerator,0.4
+RF Side-by-Side,Refrigerator,0.15
+OV Multifunction,Oven,0.6
+OV Pyrolytic,Oven,0.4
+DR Condenser,Dryer,0.55
+DR Heat-pump,Dryer,0.45
+AC On/Off 12k,Air conditioner,0.4
+AC Inverter 12k,Air conditioner,0.4
+AC Inverter 18k,Air conditioner,0.2
