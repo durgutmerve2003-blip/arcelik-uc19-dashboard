@@ -110,6 +110,24 @@ table.dt { width: 100%; border-collapse: collapse; font-size: 13px; font-variant
 .pbar { display: inline-block; height: 8px; border-radius: 4px; background: var(--s1); vertical-align: 0; margin-right: 6px; }
 .carry { color: var(--good); font-weight: 650; } .skip { color: var(--muted); }
 .empty { color: var(--muted); font-size: 13px; padding: 20px 0; text-align: center; }
+/* phase 3: agent chat */
+.chatwrap { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-top: 12px; }
+@media (max-width: 900px) { .chatwrap { grid-template-columns: 1fr; } }
+#chatLog { height: 520px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 4px 2px; }
+.msg { max-width: 92%; padding: 9px 12px; border-radius: 12px; font-size: 13.5px; }
+.msg p { margin: 0 0 6px; } .msg ul { margin: 4px 0 6px; padding-left: 18px; } .msg li { margin: 2px 0; }
+.msg.user { align-self: flex-end; background: var(--s1); color: #fff; }
+.msg.bot { align-self: flex-start; background: var(--surface); border: 1px solid var(--border); }
+.chatbar { display: flex; gap: 8px; margin-top: 10px; }
+.chatbar textarea { flex: 1; font: inherit; font-size: 13.5px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--ink); resize: vertical; min-height: 40px; }
+.chatex { display: block; width: 100%; text-align: left; margin: 0 0 6px; }
+.srcbox { margin-top: 8px; font-size: 12px; color: var(--ink2); border-top: 1px dashed var(--border); padding-top: 6px; }
+.srcbox summary { cursor: pointer; color: var(--s1); }
+.srcitem { margin: 6px 0; } .srcitem code { font-size: 11px; color: var(--muted); }
+.srcsrc { color: var(--muted); font-size: 11.5px; } .srcerr { color: var(--crit); }
+.srcbox pre { max-height: 220px; overflow: auto; background: var(--page); padding: 6px; border-radius: 6px; font-size: 11px; white-space: pre-wrap; }
+.muted { color: var(--muted); }
+#testTbl td { white-space: normal; vertical-align: top; max-width: 420px; font-size: 12.5px; }
 </style>
 </head>
 <body>
@@ -117,7 +135,7 @@ table.dt { width: 100%; border-collapse: collapse; font-size: 13px; font-variant
 <div class="wrap">
   <header class="top">
     <h1>Parts prediction before the technician leaves <span class="badge-dummy">Dummy data</span></h1>
-    <p>Arçelik AI use case 19 · Phase 2 · The phase 1 rules plus two models: a parts-prediction model for each job and fault-code segments for van kits.</p>
+    <p>Arçelik AI use case 19 · Phase 3 · The phase 1 rules, the two phase 2 models (parts prediction per job, fault-code segments for van kits) and an AI agent that answers questions with them.</p>
   </header>
 
   <div class="filters" role="group" aria-label="Filters">
@@ -139,6 +157,7 @@ table.dt { width: 100%; border-collapse: collapse; font-size: 13px; font-variant
     <button class="tab" role="tab" data-tab="jobs">4 · Job list</button>
     <button class="tab" role="tab" data-tab="segments">5 · Segments (van kits)</button>
     <button class="tab" role="tab" data-tab="model">6 · Model</button>
+    <button class="tab" role="tab" data-tab="agent">7 · Ask the agent</button>
   </nav>
 
   <!-- PAGE 1 -->
@@ -249,6 +268,32 @@ table.dt { width: 100%; border-collapse: collapse; font-size: 13px; font-variant
       </div>
     </div>
     <div class="card" style="margin-top:12px" id="c-setup"><h3>Set-up and rules followed</h3><div id="setup"></div></div>
+  </section>
+
+  <!-- PAGE 7: phase 3 agent -->
+  <section class="page" id="page-agent">
+    <div class="howto"><b>How to read this:</b> ask a question in plain language. The agent gets every number by calling tools that read this dashboard's data and run the phase 2 parts model; open "Where the numbers come from" under an answer to see each tool call and its source. If a question is outside the data, it says so. The filters at the top do not apply here.</div>
+    <div class="chatwrap">
+      <div class="card"><h3>Ask the agent</h3><p class="desc">AI model: Amazon Nova Pro on Amazon Bedrock, called from an AWS Lambda backend (no key in this page). Dummy data.</p>
+        <div id="chatLog"></div>
+        <div class="chatbar"><textarea id="chatIn" rows="2" placeholder="e.g. Which parts does a WM-E02 job on a WM SteamCure 9kg need?"></textarea><button class="btn" id="chatSend">Send</button><button class="btn" id="chatNew" title="Start a new conversation">New</button></div>
+      </div>
+      <div class="card"><h3>Try these</h3><p class="desc">Click to ask.</p>
+        <button class="btn chatex">Which parts does a 'Drum not spinning' job on a WM SteamCure 9kg (inverter), 6 years old, in Marmara need?</button>
+        <button class="btn chatex">What first-time-fix rate would the van kit give for the Drive &amp; motor kit fault cluster?</button>
+        <button class="btn chatex">Which fault codes use the same parts as WM-E04?</button>
+        <button class="btn chatex">Which 5 fault codes have the lowest first-time-fix rate in Akdeniz?</button>
+        <button class="btn chatex">Hangi bölgede eksik parça yüzünden en çok ikinci ziyaret oluyor?</button>
+        <h3 style="margin-top:14px">Tools the agent can call</h3><p class="desc" id="toolList"></p>
+        <h3 style="margin-top:14px">Backend</h3><p class="desc">Only needed if the default backend is not set or you test your own.</p>
+        <input class="search" id="agentUrl" style="width:100%" placeholder="https://….lambda-url.eu-central-1.on.aws/"><button class="btn" id="saveUrl" style="margin-top:6px">Save</button> <span id="urlNote" class="muted" style="font-size:12px"></span>
+      </div>
+    </div>
+    <div class="card" style="margin-top:12px"><h3>Test: 10 questions with expected answers</h3>
+      <p class="desc">Expected answers were computed separately in Python from the CSV files, not by the agent. Each question runs in a fresh conversation (question 2 is a follow-up to question 1). The automatic check looks for the key numbers, or for a refusal on out-of-data questions.</p>
+      <button class="btn" id="runTests">Run the 10 tests</button> <button class="btn" id="dlTests" disabled>Download results (CSV)</button> <span id="testScore" style="font-size:13px;font-weight:600"></span>
+      <div class="scrollx" style="margin-top:8px"><table class="dt" id="testTbl"><thead><tr><th>#</th><th>Question</th><th>Expected</th><th>Agent's answer</th><th>Check</th></tr></thead><tbody id="testRows"></tbody></table></div>
+    </div>
   </section>
 
   <p class="foot">All figures are computed in the browser from the bundled dummy dataset and the model outputs (service_jobs_with_predictions.csv: one row per job, with the model's part probabilities and parts list as extra columns). Filters apply to pages 1–5 and to the profiles. The model was trained in Python (scikit-learn, train_models.py) on Sep 25 – Jul 26 and tested once on Aug – Oct 26.</p>
@@ -907,7 +952,7 @@ function setTab(t) { S.tab = t; document.querySelectorAll(".tab").forEach(b => b
 function render() {
   const rows = filtered();
   $("filterCount").textContent = fmt(rows.length) + " jobs match";
-  if (S.tab === "overview") renderOverview(rows); else if (S.tab === "parts") renderParts(rows); else if (S.tab === "people") renderPeople(rows); else if (S.tab === "jobs") renderJobs(rows); else if (S.tab === "segments") renderSegments(rows); else renderModel();
+  if (S.tab === "overview") renderOverview(rows); else if (S.tab === "parts") renderParts(rows); else if (S.tab === "people") renderPeople(rows); else if (S.tab === "jobs") renderJobs(rows); else if (S.tab === "segments") renderSegments(rows); else if (S.tab === "model") renderModel();
 }
 function update() { ["tbl-freq", "tbl-techs", "tbl-jobs"].forEach(id => { const h = $(id); if (h._st) h._st.page = 0; }); render(); }
 let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(render, 150); });
@@ -915,5 +960,6 @@ render();
 window.__UC19 = { JOBS, agg, filtered, faultTable, S, MR };
 })();
 </script>
+<script>/*__AGENT__*/</script>
 </body>
 </html>

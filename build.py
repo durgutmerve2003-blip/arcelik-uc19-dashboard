@@ -69,6 +69,10 @@ D = dict(months=months, regions=regions, cities=cities, brands=brands, cats=cats
          jobs=rows, M=M)
 js = json.dumps(D, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 html = open(f"{H}/template.html", encoding="utf-8").read().replace("/*__DATA__*/null", js)
+# phase 3: inline the agent tools and chat panel; the backend URL comes from agent/agent_url.txt (no key: it is a public function URL)
+url_f = f"{H}/agent/agent_url.txt"; agent_url = open(url_f).read().strip() if os.path.exists(url_f) else ""
+agent_js = open(f"{H}/agent/tools.js", encoding="utf-8").read() + "\n" + open(f"{H}/agent/chat.js", encoding="utf-8").read().replace("/*__AGENT_URL__*/", agent_url)
+html = html.replace("/*__AGENT__*/", agent_js.replace("</", "<\\/"))
 os.makedirs(f"{H}/out", exist_ok=True)
 open(f"{H}/out/uc19_parts_prediction_dashboard.html", "w", encoding="utf-8").write(html)
 open(f"{H}/index.html", "w", encoding="utf-8").write(html)

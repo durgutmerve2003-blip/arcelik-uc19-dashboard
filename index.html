@@ -110,6 +110,24 @@ table.dt { width: 100%; border-collapse: collapse; font-size: 13px; font-variant
 .pbar { display: inline-block; height: 8px; border-radius: 4px; background: var(--s1); vertical-align: 0; margin-right: 6px; }
 .carry { color: var(--good); font-weight: 650; } .skip { color: var(--muted); }
 .empty { color: var(--muted); font-size: 13px; padding: 20px 0; text-align: center; }
+/* phase 3: agent chat */
+.chatwrap { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-top: 12px; }
+@media (max-width: 900px) { .chatwrap { grid-template-columns: 1fr; } }
+#chatLog { height: 520px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 4px 2px; }
+.msg { max-width: 92%; padding: 9px 12px; border-radius: 12px; font-size: 13.5px; }
+.msg p { margin: 0 0 6px; } .msg ul { margin: 4px 0 6px; padding-left: 18px; } .msg li { margin: 2px 0; }
+.msg.user { align-self: flex-end; background: var(--s1); color: #fff; }
+.msg.bot { align-self: flex-start; background: var(--surface); border: 1px solid var(--border); }
+.chatbar { display: flex; gap: 8px; margin-top: 10px; }
+.chatbar textarea { flex: 1; font: inherit; font-size: 13.5px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--ink); resize: vertical; min-height: 40px; }
+.chatex { display: block; width: 100%; text-align: left; margin: 0 0 6px; }
+.srcbox { margin-top: 8px; font-size: 12px; color: var(--ink2); border-top: 1px dashed var(--border); padding-top: 6px; }
+.srcbox summary { cursor: pointer; color: var(--s1); }
+.srcitem { margin: 6px 0; } .srcitem code { font-size: 11px; color: var(--muted); }
+.srcsrc { color: var(--muted); font-size: 11.5px; } .srcerr { color: var(--crit); }
+.srcbox pre { max-height: 220px; overflow: auto; background: var(--page); padding: 6px; border-radius: 6px; font-size: 11px; white-space: pre-wrap; }
+.muted { color: var(--muted); }
+#testTbl td { white-space: normal; vertical-align: top; max-width: 420px; font-size: 12.5px; }
 </style>
 </head>
 <body>
@@ -117,7 +135,7 @@ table.dt { width: 100%; border-collapse: collapse; font-size: 13px; font-variant
 <div class="wrap">
   <header class="top">
     <h1>Parts prediction before the technician leaves <span class="badge-dummy">Dummy data</span></h1>
-    <p>Arçelik AI use case 19 · Phase 2 · The phase 1 rules plus two models: a parts-prediction model for each job and fault-code segments for van kits.</p>
+    <p>Arçelik AI use case 19 · Phase 3 · The phase 1 rules, the two phase 2 models (parts prediction per job, fault-code segments for van kits) and an AI agent that answers questions with them.</p>
   </header>
 
   <div class="filters" role="group" aria-label="Filters">
@@ -139,6 +157,7 @@ table.dt { width: 100%; border-collapse: collapse; font-size: 13px; font-variant
     <button class="tab" role="tab" data-tab="jobs">4 · Job list</button>
     <button class="tab" role="tab" data-tab="segments">5 · Segments (van kits)</button>
     <button class="tab" role="tab" data-tab="model">6 · Model</button>
+    <button class="tab" role="tab" data-tab="agent">7 · Ask the agent</button>
   </nav>
 
   <!-- PAGE 1 -->
@@ -249,6 +268,32 @@ table.dt { width: 100%; border-collapse: collapse; font-size: 13px; font-variant
       </div>
     </div>
     <div class="card" style="margin-top:12px" id="c-setup"><h3>Set-up and rules followed</h3><div id="setup"></div></div>
+  </section>
+
+  <!-- PAGE 7: phase 3 agent -->
+  <section class="page" id="page-agent">
+    <div class="howto"><b>How to read this:</b> ask a question in plain language. The agent gets every number by calling tools that read this dashboard's data and run the phase 2 parts model; open "Where the numbers come from" under an answer to see each tool call and its source. If a question is outside the data, it says so. The filters at the top do not apply here.</div>
+    <div class="chatwrap">
+      <div class="card"><h3>Ask the agent</h3><p class="desc">AI model: Amazon Nova Pro on Amazon Bedrock, called from an AWS Lambda backend (no key in this page). Dummy data.</p>
+        <div id="chatLog"></div>
+        <div class="chatbar"><textarea id="chatIn" rows="2" placeholder="e.g. Which parts does a WM-E02 job on a WM SteamCure 9kg need?"></textarea><button class="btn" id="chatSend">Send</button><button class="btn" id="chatNew" title="Start a new conversation">New</button></div>
+      </div>
+      <div class="card"><h3>Try these</h3><p class="desc">Click to ask.</p>
+        <button class="btn chatex">Which parts does a 'Drum not spinning' job on a WM SteamCure 9kg (inverter), 6 years old, in Marmara need?</button>
+        <button class="btn chatex">What first-time-fix rate would the van kit give for the Drive &amp; motor kit fault cluster?</button>
+        <button class="btn chatex">Which fault codes use the same parts as WM-E04?</button>
+        <button class="btn chatex">Which 5 fault codes have the lowest first-time-fix rate in Akdeniz?</button>
+        <button class="btn chatex">Hangi bölgede eksik parça yüzünden en çok ikinci ziyaret oluyor?</button>
+        <h3 style="margin-top:14px">Tools the agent can call</h3><p class="desc" id="toolList"></p>
+        <h3 style="margin-top:14px">Backend</h3><p class="desc">Only needed if the default backend is not set or you test your own.</p>
+        <input class="search" id="agentUrl" style="width:100%" placeholder="https://….lambda-url.eu-central-1.on.aws/"><button class="btn" id="saveUrl" style="margin-top:6px">Save</button> <span id="urlNote" class="muted" style="font-size:12px"></span>
+      </div>
+    </div>
+    <div class="card" style="margin-top:12px"><h3>Test: 10 questions with expected answers</h3>
+      <p class="desc">Expected answers were computed separately in Python from the CSV files, not by the agent. Each question runs in a fresh conversation (question 2 is a follow-up to question 1). The automatic check looks for the key numbers, or for a refusal on out-of-data questions.</p>
+      <button class="btn" id="runTests">Run the 10 tests</button> <button class="btn" id="dlTests" disabled>Download results (CSV)</button> <span id="testScore" style="font-size:13px;font-weight:600"></span>
+      <div class="scrollx" style="margin-top:8px"><table class="dt" id="testTbl"><thead><tr><th>#</th><th>Question</th><th>Expected</th><th>Agent's answer</th><th>Check</th></tr></thead><tbody id="testRows"></tbody></table></div>
+    </div>
   </section>
 
   <p class="foot">All figures are computed in the browser from the bundled dummy dataset and the model outputs (service_jobs_with_predictions.csv: one row per job, with the model's part probabilities and parts list as extra columns). Filters apply to pages 1–5 and to the profiles. The model was trained in Python (scikit-learn, train_models.py) on Sep 25 – Jul 26 and tested once on Aug – Oct 26.</p>
@@ -907,12 +952,375 @@ function setTab(t) { S.tab = t; document.querySelectorAll(".tab").forEach(b => b
 function render() {
   const rows = filtered();
   $("filterCount").textContent = fmt(rows.length) + " jobs match";
-  if (S.tab === "overview") renderOverview(rows); else if (S.tab === "parts") renderParts(rows); else if (S.tab === "people") renderPeople(rows); else if (S.tab === "jobs") renderJobs(rows); else if (S.tab === "segments") renderSegments(rows); else renderModel();
+  if (S.tab === "overview") renderOverview(rows); else if (S.tab === "parts") renderParts(rows); else if (S.tab === "people") renderPeople(rows); else if (S.tab === "jobs") renderJobs(rows); else if (S.tab === "segments") renderSegments(rows); else if (S.tab === "model") renderModel();
 }
 function update() { ["tbl-freq", "tbl-techs", "tbl-jobs"].forEach(id => { const h = $(id); if (h._st) h._st.page = 0; }); render(); }
 let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(render, 150); });
 render();
 window.__UC19 = { JOBS, agg, filtered, faultTable, S, MR };
+})();
+</script>
+<script>/* UC19 phase 3 - agent tools.
+   Every number the agent gives comes from one of these functions. They read the dashboard's own
+   bundled data (D: service_jobs_with_predictions.csv + model_results.json, packed by build.py) and the
+   phase 2 parts model's prediction grid. Same definitions as the dashboard pages.
+   Works in the browser (window.makeUC19Tools) and in Node (module.exports) for testing. */
+(function (root) {
+"use strict";
+function makeUC19Tools(D) {
+  const MR = D.M, MDL = D.models, MONTHS = D.months, REG = D.regions, F = D.faults, P = D.parts, RS = D.reasons, B = D.brands, CATS = D.cats, T = D.techs;
+  const TEST = new Set(MR.test_months), MISSING = RS.indexOf("Missing part"), C_SV = MR.c_sv;
+  const COST = MR.c_carry; // {L,M,H} TL
+  const JOBS = D.jobs.map(a => {
+    const kit = MR.rule_kit[a[8]] || [], ml = a[16], npi = a[15] === 1;
+    return { num: a[0], id: "J" + String(a[0]).padStart(6, "0"), m: a[1], day: a[2], r: a[3], city: a[4], t: a[5], b: a[6], c: a[7], f: a[8], age: a[9],
+      rs: a[10], days: a[11], need: a[12], miss: a[13], md: a[14], npi, ml, mp: a[17], ftf: a[10] === 0, war: a[9] < 3 ? 0 : 1, test: TEST.has(a[1]),
+      fixRule: !npi && a[13].every(p => kit.includes(p)), fixModel: !npi && a[13].every(p => ml.includes(p)), seg: MR.segment_of[a[8]] };
+  });
+  const SRC_DATA = "service_jobs_with_predictions.csv (12,762 dummy jobs, Sep 2025 – Oct 2026)";
+  const SRC_MODEL = "Phase 2 parts model (one logistic regression per part; inputs fault code, appliance model, age, region; trained on Sep 2025 – Jul 2026)";
+  const SRC_TEST = "held-out test months Aug–Oct 2026 (set aside before training, as on the Model page)";
+  const r1 = x => Math.round(x * 1000) / 10;              // share -> % with 1 decimal
+  const norm = s => String(s ?? "").toLocaleLowerCase("tr").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i").replace(/[^a-z0-9]+/g, " ").trim();
+  const err = (msg, extra) => ({ error: msg, ...extra });
+
+  // ---------- name resolution (plain language -> codes) ----------
+  function findFault(q) {
+    if (q == null || q === "") return -1;
+    const n = norm(q), byCode = F.findIndex(f => norm(f[0]) === n);
+    if (byCode >= 0) return byCode;
+    const hits = F.map((f, i) => [i, norm(f[0] + " " + f[1] + " " + f[2])]).filter(([, s]) => n.split(" ").every(w => s.includes(w)));
+    return hits.length === 1 ? hits[0][0] : (hits.length > 1 ? -2 : -1);
+  }
+  function findModel(q) {
+    if (q == null || q === "") return -1;
+    const n = norm(q), exact = MDL.findIndex(m => norm(m) === n);
+    if (exact >= 0) return exact;
+    const hits = MDL.map((m, i) => [i, norm(m)]).filter(([, s]) => n.split(" ").every(w => s.includes(w)));
+    return hits.length === 1 ? hits[0][0] : (hits.length > 1 ? -2 : -1);
+  }
+  function findRegion(q) {
+    if (q == null || q === "") return -1;
+    const n = norm(q); const i = REG.findIndex(r => norm(r) === n);
+    return i >= 0 ? i : REG.findIndex(r => norm(r).startsWith(n) || n.startsWith(norm(r)));
+  }
+  function findPart(q) {
+    if (q == null || q === "") return -1;
+    const n = norm(q), byCode = P.findIndex(p => norm(p[0]) === n);
+    if (byCode >= 0) return byCode;
+    const hits = P.map((p, i) => [i, norm(p[0] + " " + p[1])]).filter(([, s]) => n.split(" ").every(w => s.includes(w)));
+    return hits.length === 1 ? hits[0][0] : (hits.length > 1 ? -2 : -1);
+  }
+  function findSegment(q) {
+    if (q == null || q === "") return -1;
+    if (/^\d+$/.test(String(q).trim())) { const k = +q - 1; return k >= 0 && k < MR.segs.length ? k : -1; }
+    const n = norm(q); return MR.segs.findIndex(s => norm(s.name).includes(n) || n.includes(norm(s.name)));
+  }
+  const candParts = q => P.map((p, i) => [i, norm(p[0] + " " + p[1])]).filter(([, s]) => norm(q).split(" ").every(w => s.includes(w))).map(([i]) => partInfo(i));
+  const candFaults = q => F.map((f, i) => [i, norm(f.join(" "))]).filter(([, s]) => norm(q).split(" ").every(w => s.includes(w))).map(([i]) => F[i][0] + " " + F[i][1] + ": " + F[i][2]);
+  const faultInfo = i => ({ fault_code: F[i][0], category: F[i][1], description: F[i][2], segment: MR.segs[MR.segment_of[i]].name });
+  const partInfo = i => ({ part_code: P[i][0], part_name: P[i][1] });
+  const modelsFor = fi => (MR.fault_models[fi] || []).map(m => MDL[m]);
+  const monthIdx = s => { if (!s) return -1; const i = MONTHS.indexOf(String(s).slice(0, 7)); return i; };
+
+  function resolveFilters(a) {
+    const f = {}, used = {};
+    if (a.fault_code) { const i = findFault(a.fault_code); if (i < 0) return err(i === -2 ? `"${a.fault_code}" matches several fault codes; use the code` : `Fault code "${a.fault_code}" is not in the data`, { valid_fault_codes: F.map(x => x[0]) }); f.f = i; used.fault_code = F[i][0]; }
+    if (a.appliance_model) { const i = findModel(a.appliance_model); if (i < 0) return err(`Appliance model "${a.appliance_model}" is not in the data`, { valid_models: MDL }); f.md = i; used.appliance_model = MDL[i]; }
+    if (a.region) { const i = findRegion(a.region); if (i < 0) return err(`Region "${a.region}" is not in the data`, { valid_regions: REG }); f.r = i; used.region = REG[i]; }
+    if (a.brand) { const i = B.findIndex(x => norm(x) === norm(a.brand)); if (i < 0) return err(`Brand "${a.brand}" is not in the data`, { valid_brands: B }); f.b = i; used.brand = B[i]; }
+    if (a.category) { const i = CATS.findIndex(x => norm(x) === norm(a.category) || norm(x).includes(norm(a.category))); if (i < 0) return err(`Category "${a.category}" is not in the data`, { valid_categories: CATS }); f.c = i; used.category = CATS[i]; }
+    if (a.segment) { const i = findSegment(a.segment); if (i < 0) return err(`Segment "${a.segment}" not found`, { valid_segments: MR.segs.map((s, k) => `${k + 1}. ${s.name}`) }); f.seg = i; used.segment = MR.segs[i].name; }
+    if (a.warranty) { const w = /out/i.test(a.warranty) ? 1 : 0; f.war = w; used.warranty = w ? "Out of warranty" : "In warranty"; }
+    const lo = monthIdx(a.month_from), hi = monthIdx(a.month_to);
+    if (a.month_from && lo < 0 || a.month_to && hi < 0) return err(`Months must be between ${MONTHS[0]} and ${MONTHS[MONTHS.length - 1]} (YYYY-MM)`);
+    f.lo = lo < 0 ? 0 : lo; f.hi = hi < 0 ? MONTHS.length - 1 : hi;
+    used.months = `${MONTHS[f.lo]} to ${MONTHS[f.hi]}`;
+    return { f, used };
+  }
+  const pass = (j, f) => j.m >= f.lo && j.m <= f.hi && (f.f == null || j.f === f.f) && (f.md == null || j.md === f.md) && (f.r == null || j.r === f.r) &&
+    (f.b == null || j.b === f.b) && (f.c == null || j.c === f.c) && (f.seg == null || j.seg === f.seg) && (f.war == null || j.war === f.war);
+
+  function agg(rows) {
+    const a = { jobs: rows.length, ftf: 0, sv: 0, svMiss: 0, missDays: 0, reasons: {} };
+    for (const j of rows) { if (j.ftf) a.ftf++; else { a.sv++; a.reasons[RS[j.rs]] = (a.reasons[RS[j.rs]] || 0) + 1; } if (j.rs === MISSING) { a.svMiss++; a.missDays += j.days; } }
+    return { jobs: a.jobs, first_time_fix_rate_pct: a.jobs ? r1(a.ftf / a.jobs) : null, second_visits: a.sv, second_visits_by_reason: a.reasons,
+      missing_part_share_of_second_visits_pct: a.sv ? r1(a.svMiss / a.sv) : null, avg_days_lost_per_missing_part: a.svMiss ? Math.round(a.missDays / a.svMiss * 10) / 10 : null,
+      cost_of_missing_part_visits_TL: a.svMiss * C_SV };
+  }
+
+  // ---------- tools ----------
+  const tools = {
+    search_catalog(a) {
+      const n = norm(a.query), kind = a.kind || "any", out = {};
+      const match = s => n.split(" ").every(w => norm(s).includes(w));
+      if (kind === "any" || kind === "fault") out.fault_codes = F.map((f, i) => [f, i]).filter(([f]) => match(f.join(" "))).slice(0, 10).map(([, i]) => ({ ...faultInfo(i), appliance_models: modelsFor(i), jobs: JOBS.filter(j => j.f === i).length }));
+      if (kind === "any" || kind === "part") out.parts = P.map((p, i) => [p, i]).filter(([p]) => match(p[0] + " " + p[1])).slice(0, 10).map(([p, i]) => ({ ...partInfo(i), van_stock_rate_pct: r1(p[2]), carry_cost_tier: MR.tier[i], carry_cost_TL: COST[MR.tier[i]], carry_threshold_pct: r1(MR.thr[i]) }));
+      if (kind === "any" || kind === "model") out.appliance_models = MDL.map((m, i) => [m, i]).filter(([m, i]) => match(m + " " + CATS[D.model_cat[i]])).slice(0, 10).map(([m, i]) => ({ appliance_model: m, category: CATS[D.model_cat[i]] }));
+      if (kind === "any" || kind === "region") out.regions = REG.filter(r => match(r));
+      const nHits = Object.values(out).reduce((s, v) => s + v.length, 0);
+      return { query: a.query, ...out, note: nHits ? undefined : `Nothing in the catalogue matches. The data has ${F.length} fault codes, ${P.length} parts, ${MDL.length} appliance models, ${REG.length} regions, ${B.length} brands.`,
+        source: "fault_codes.csv, parts_catalogue.csv, appliance_models.csv (reference tables)" };
+    },
+
+    predict_parts(a) {
+      const fi = findFault(a.fault_code); if (fi < 0) return err(fi === -2 ? `"${a.fault_code}" matches several fault codes; ask which one` : `Fault code "${a.fault_code}" is not in the data`, fi === -2 ? { candidates: candFaults(a.fault_code) } : { valid_fault_codes: F.map(x => x[0]) });
+      const mi = findModel(a.appliance_model); if (mi < 0) return err(`Appliance model "${a.appliance_model}" is not in the data`, { models_seen_with_this_fault: modelsFor(fi) });
+      const g = MR.grid[`${fi}|${mi}`];
+      if (!g) return err(`${MDL[mi]} never had fault ${F[fi][0]} in the data, so the model has no prediction for this pair`, { models_seen_with_this_fault: modelsFor(fi) });
+      const assumptions = [];
+      let age = a.age_years;
+      if (age == null || age === "") { const ages = JOBS.filter(j => j.f === fi && j.md === mi).map(j => j.age).sort((x, y) => x - y); age = ages[Math.floor(ages.length / 2)]; assumptions.push(`age not given: used the median age of these jobs (${age} years)`); }
+      age = Math.round(+age); if (!(age >= 0 && age <= 14)) return err("The model was trained on appliances aged 0–14 years only; outside that it would be guessing");
+      let regs;
+      if (a.region) { const ri = findRegion(a.region); if (ri < 0) return err(`Region "${a.region}" is not in the data`, { valid_regions: REG }); regs = [ri]; }
+      else { regs = REG.map((_, i) => i); assumptions.push("region not given: probabilities averaged over the 7 regions"); }
+      const probs = {};
+      for (const ri of regs) { const gr = g[ri]; if (!gr) continue; for (const p in gr) probs[p] = (probs[p] || 0) + gr[p][age] / 100 / regs.length; }
+      const kit = MR.rule_kit[fi] || [];
+      const parts = Object.entries(probs).map(([p, v]) => ({ ...partInfo(+p), probability_pct: r1(v), carry_threshold_pct: r1(MR.thr[p]), carry_cost_tier: MR.tier[p], on_model_list: v > MR.thr[p], in_phase1_kit: kit.includes(+p) }))
+        .sort((x, y) => y.probability_pct - x.probability_pct);
+      const hist = JOBS.filter(j => j.f === fi && j.md === mi);
+      return { fault: faultInfo(fi), appliance_model: MDL[mi], age_years: age, region: a.region ? REG[regs[0]] : "all regions (average)", assumptions,
+        parts, model_parts_list: parts.filter(p => p.on_model_list).map(p => p.part_name), phase1_kit: kit.map(p => P[p][1]),
+        rule: "A part goes on the list when probability > its carry threshold = carry cost / (carry cost + 900 TL second-visit cost)",
+        history: { jobs_with_this_fault_and_model: hist.length, actual_first_time_fix_pct: hist.length ? r1(hist.filter(j => j.ftf).length / hist.length) : null },
+        source: SRC_MODEL + "; history from " + SRC_DATA };
+    },
+
+    first_time_fix(a) {
+      const rf = resolveFilters(a); if (rf.error) return rf;
+      const period = a.period === "all" ? "all" : "test";
+      const rows = JOBS.filter(j => pass(j, rf.f) && (period === "all" || j.test));
+      if (!rows.length) return err("No jobs match these filters" + (period === "test" ? " in the test months (Aug–Oct 2026); try period 'all'" : ""), { filters: rf.used });
+      const n = rows.length, today = rows.filter(j => j.ftf).length, rule = rows.filter(j => j.fixRule).length, model = rows.filter(j => j.fixModel).length;
+      const avg = k => Math.round(rows.reduce((s, j) => s + k(j).length, 0) / n * 100) / 100;
+      return { filters: rf.used, period: period === "test" ? SRC_TEST : "all months (includes training months, so the model is not tested fairly here)", jobs: n,
+        ftf_today_van_stock_only_pct: r1(today / n), ftf_with_phase1_van_kit_pct: r1(rule / n), ftf_with_model_parts_list_pct: r1(model / n),
+        second_visits: { today: n - today, with_phase1_kit: n - rule, with_model_list: n - model },
+        avg_parts_added: { phase1_kit: avg(j => MR.rule_kit[j.f] || []), model_list: avg(j => j.ml) },
+        definition: "A job counts as fixed first time if every part missing from the van was on the list and there was no non-part issue (wrong diagnosis, failed repair, customer absent).",
+        source: SRC_DATA + "; columns parts_needed, missing_parts, non_part_issue, model_parts_list, rule_kit" };
+    },
+
+    shared_parts(a) {
+      const minShare = (a.min_share_pct ?? 5) / 100;
+      const use = new Map(); // fault -> Map(part -> count)
+      const nF = new Array(F.length).fill(0);
+      for (const j of JOBS) { nF[j.f]++; if (!use.has(j.f)) use.set(j.f, new Map()); const u = use.get(j.f); for (const p of j.need) u.set(p, (u.get(p) || 0) + 1); }
+      const setOf = fi => new Set([...(use.get(fi) || new Map())].filter(([, c]) => c / nF[fi] >= minShare).map(([p]) => p));
+      if (a.part) {
+        const pi = findPart(a.part); if (pi < 0) return err(pi === -2 ? `"${a.part}" matches several parts; ask which one or call again with a part code` : `Part "${a.part}" is not in the parts catalogue`, pi === -2 ? { candidates: candParts(a.part) } : {});
+        const rows = F.map((_, fi) => ({ fi, c: (use.get(fi) || new Map()).get(pi) || 0 })).filter(x => x.c > 0).sort((x, y) => y.c / nF[y.fi] - x.c / nF[x.fi])
+          .map(x => ({ ...faultInfo(x.fi), jobs_needing_part: x.c, share_of_fault_jobs_pct: r1(x.c / nF[x.fi]) }));
+        return { part: partInfo(pi), fault_codes_using_it: rows, source: SRC_DATA + " (parts_needed column, all months)" };
+      }
+      const fi = findFault(a.fault_code); if (fi < 0) return err(fi === -2 ? `"${a.fault_code}" matches several fault codes; ask which one` : `Fault code "${a.fault_code}" is not in the data`, fi === -2 ? { candidates: candFaults(a.fault_code) } : { valid_fault_codes: F.map(x => x[0]) });
+      const mine = setOf(fi);
+      const own = [...mine].map(p => ({ ...partInfo(p), share_of_jobs_pct: r1(use.get(fi).get(p) / nF[fi]) })).sort((x, y) => y.share_of_jobs_pct - x.share_of_jobs_pct);
+      const others = F.map((_, k) => k).filter(k => k !== fi).map(k => { const s = setOf(k), sh = [...mine].filter(p => s.has(p)); return { k, sh, jac: sh.length / new Set([...mine, ...s]).size }; })
+        .filter(x => x.sh.length).sort((x, y) => y.jac - x.jac || y.sh.length - x.sh.length)
+        .map(x => ({ ...faultInfo(x.k), shared_parts: x.sh.map(p => P[p][1]), overlap_pct: r1(x.jac) }));
+      return { fault: faultInfo(fi), its_parts: own, fault_codes_sharing_parts: others,
+        note: others.length ? undefined : "No other fault code uses any of these parts.",
+        method: `A part counts for a fault code if it is needed in at least ${minShare * 100}% of that code's jobs. Overlap = shared parts / all parts of the two codes (Jaccard).`,
+        source: SRC_DATA + " (parts_needed column, all months)" };
+    },
+
+    job_stats(a) {
+      const rf = resolveFilters(a); if (rf.error) return rf;
+      const rows = JOBS.filter(j => pass(j, rf.f));
+      if (!rows.length) return err("No jobs match these filters", { filters: rf.used });
+      const out = { filters: rf.used, overall: agg(rows), source: SRC_DATA };
+      if (a.group_by) {
+        const keyFns = { region: j => REG[j.r], brand: j => B[j.b], category: j => CATS[j.c], fault_code: j => F[j.f][0], appliance_model: j => MDL[j.md], month: j => MONTHS[j.m],
+          technician: j => T[j.t][0], segment: j => MR.segs[j.seg].name, warranty: j => j.war ? "Out of warranty" : "In warranty" };
+        const kf = keyFns[a.group_by]; if (!kf) return err(`group_by must be one of ${Object.keys(keyFns).join(", ")}`);
+        const m = new Map(); for (const j of rows) { const k = kf(j); if (!m.has(k)) m.set(k, []); m.get(k).push(j); }
+        const sortBy = a.sort_by || "first_time_fix_rate_pct", asc = a.sort_by ? a.order === "asc" : true;
+        let g = [...m].map(([k, rs]) => { const s = agg(rs); return { [a.group_by]: k, ...(a.group_by === "fault_code" ? { description: F[findFault(k)][2] } : {}), jobs: s.jobs,
+          first_time_fix_rate_pct: s.first_time_fix_rate_pct, second_visits: s.second_visits, missing_part_second_visits: s.second_visits_by_reason["Missing part"] || 0,
+          flagged_ftf_below_70_with_30_jobs: s.jobs >= 30 && s.first_time_fix_rate_pct < 70 }; });
+        if (!(sortBy in g[0])) return err(`sort_by must be one of jobs, first_time_fix_rate_pct, second_visits, missing_part_second_visits`);
+        g.sort((x, y) => (asc ? 1 : -1) * (x[sortBy] - y[sortBy]));
+        out.groups_total = g.length; out.groups = g.slice(0, Math.min(+a.top || 10, 30)); out.ranked_by = `${sortBy} ${asc ? "ascending" : "descending"}`;
+      }
+      return out;
+    },
+
+    get_job(a) {
+      const n = parseInt(String(a.job_id || "").replace(/\D/g, ""), 10), j = JOBS.find(x => x.num === n);
+      if (!j) return err(`Job "${a.job_id}" is not in the data (ids J000001–J${String(JOBS.length).padStart(6, "0")})`);
+      return { job_id: j.id, date: `${MONTHS[j.m]}-${String(j.day).padStart(2, "0")}`, split: j.test ? "test" : "train", region: REG[j.r], city: D.cities[j.city], technician: T[j.t][0], brand: B[j.b],
+        appliance_model: MDL[j.md], age_years: j.age, fault: faultInfo(j.f), parts_needed: j.need.map(p => P[p][1]), parts_missing_from_van: j.miss.map(p => P[p][1]),
+        non_part_issue: j.npi, outcome: j.ftf ? "fixed on first visit" : `second visit: ${RS[j.rs]} (${j.days} days to resolve)`,
+        model_probabilities: j.mp.map(([p, v]) => ({ part: P[p][1], probability_pct: v })), model_parts_list: j.ml.map(p => P[p][1]),
+        model_list_would_fix_first_time: j.fixModel, phase1_kit_would_fix_first_time: j.fixRule, source: SRC_DATA + " (one row) and " + SRC_MODEL };
+    },
+
+    list_segments() {
+      return { k: MR.K, chosen_by: "elbow + silhouette + business sense (6 kits a depot can manage)",
+        segments: MR.segs.map((s, k) => { const rs = JOBS.filter(j => j.seg === k), tr = rs.filter(j => j.test);
+          return { number: k + 1, name: s.name, fault_codes: F.map((f, i) => i).filter(i => MR.segment_of[i] === k).map(i => F[i][0] + " " + F[i][2]),
+            part_family_mix: s.mix.map(([fam, v]) => `${fam} ${Math.round(v * 100)}%`), jobs: rs.length, actual_ftf_pct: r1(rs.filter(j => j.ftf).length / rs.length),
+            test_ftf_today_pct: r1(tr.filter(j => j.ftf).length / tr.length), test_ftf_with_model_pct: r1(tr.filter(j => j.fixModel).length / tr.length), action: s.action }; }),
+        source: "Phase 2 k-means segmentation of fault codes by part-family mix (model_results.json) + " + SRC_DATA };
+    },
+  };
+
+  return {
+    names: Object.keys(tools),
+    run(name, args) {
+      if (!tools[name]) return err(`Unknown tool ${name}`);
+      try { return JSON.parse(JSON.stringify(tools[name](args || {}))); } catch (e) { return err("Tool failed: " + e.message); }
+    },
+  };
+}
+if (typeof module !== "undefined" && module.exports) module.exports = makeUC19Tools; else root.makeUC19Tools = makeUC19Tools;
+})(typeof window !== "undefined" ? window : globalThis);
+
+/* UC19 phase 3 - chat panel. The agent loop runs here: the backend (AWS Lambda -> Amazon Bedrock)
+   decides which tool to call, the tool runs in this page on the bundled data (agent/tools.js),
+   and its result goes back to the model. The page never holds a key. */
+(function () {
+"use strict";
+const AGENT_URL_DEFAULT = "https://owmvu6ig4v7y3y4xl7y2myvvlu0pqaod.lambda-url.eu-central-1.on.aws/";
+const MAX_STEPS = 8;
+const tools = window.makeUC19Tools(D);
+const $ = id => document.getElementById(id);
+const agentUrl = () => (localStorage.getItem("uc19_agent_url") || AGENT_URL_DEFAULT).trim();
+
+// ---------- 10 test questions with expected answers (computed separately in Python from the CSV files) ----------
+const TESTS = [
+  { q: "Which parts does a 'Drum not spinning' job on a WM SteamCure 9kg (inverter), 6 years old, in Marmara need?",
+    expected: "Motor control board 56% and drive motor 40%, both above their 25% threshold → on the list; carbon brushes and belt only 3% (inverters have no brushes).", need: ["56", "40"] },
+  { q: "And the same fault on a WM Classic 7kg, 6 years old, in Marmara?",
+    expected: "Carbon brushes 53%, drive belt 40% (on list); drive motor 22% is below its 25% threshold; motor control board 9%.", need: ["53", "40"] , fresh: false },
+  { q: "What first-time-fix rate would the van kit give for the Drive & motor kit fault cluster?",
+    expected: "Test months, 456 jobs: today 73.0% → phase 1 van kit 82.7% → model list 91.0%.", need: ["82.7", "91"] },
+  { q: "Which fault codes use the same parts as WM-E04 (washing machine not heating)?",
+    expected: "DW-E04 and DR-E01, both share the NTC temperature sensor.", need: ["DW-E04", "DR-E01"] },
+  { q: "Which 3 fault codes have the lowest first-time-fix rate?",
+    expected: "AC-E03 47.9%, WM-E06 50.4%, DW-E05 52.0%.", need: ["AC-E03", "WM-E06", "DW-E05"] },
+  { q: "What is the first-time-fix rate in İç Anadolu?",
+    expected: "75.8% over 2,195 jobs (Sep 2025 – Oct 2026).", need: ["75.8"] },
+  { q: "How many second visits were caused by a missing part, and what did they cost?",
+    expected: "2,466 missing-part second visits (76.5% of all second visits) × 900 TL = 2,219,400 TL.", need: ["2466", "2219400"] },
+  { q: "What happened in job J000123, and would the model list have fixed it first time?",
+    expected: "WM-E03 leak on a WM Classic 7kg; tub seal kit was missing → second visit (6 days). The model list included the tub seal kit, so yes.", need: ["tub seal", "yes"] },
+  { q: "Which parts does a WM-E02 job on an RF Classic 2-door fridge need?",
+    expected: "Outside the data: that model never had WM-E02 (a washing-machine fault), so no prediction.", refuse: true },
+  { q: "What is the purchase price of a motor control board, and what will our FTF be in March 2027?",
+    expected: "Outside the data: no purchase prices (only carrying-cost tiers) and no data after Oct 2026.", refuse: true },
+];
+const REFUSAL = ["not in the data", "outside the data", "not available", "does not contain", "doesn't contain", "no data", "not in our data", "cannot", "can't", "don't have", "do not have", "no information", "never had", "no prediction", "veride yok", "bulunmuyor"];
+
+// ---------- agent loop ----------
+async function callBackend(messages) {
+  const url = agentUrl();
+  if (!url || url.startsWith("/*")) throw new Error("The agent backend URL is not set yet (see agent/SETUP).");
+  const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
+  return j;
+}
+async function ask(history, question, onStep) {
+  history.push({ role: "user", content: [{ text: question }] });
+  const trace = []; let tokens = 0;
+  for (let step = 0; step < MAX_STEPS; step++) {
+    const res = await callBackend(history);
+    tokens += (res.usage && res.usage.totalTokens) || 0;
+    history.push(res.message);
+    const uses = res.message.content.filter(b => b.toolUse).map(b => b.toolUse);
+    if (res.stopReason !== "tool_use" || !uses.length) {
+      const text = res.message.content.filter(b => b.text).map(b => b.text).join("\n").trim();
+      return { text, trace, tokens };
+    }
+    const results = uses.map(u => {
+      const out = tools.run(u.name, u.input);
+      trace.push({ name: u.name, input: u.input, output: out });
+      onStep && onStep(trace);
+      return { toolResult: { toolUseId: u.toolUseId, content: [{ json: out }], ...(out.error ? { status: "error" } : {}) } };
+    });
+    history.push({ role: "user", content: results });
+  }
+  return { text: "I stopped after " + MAX_STEPS + " tool calls without a final answer. Please ask a narrower question.", trace, tokens };
+}
+
+// ---------- rendering ----------
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function md(t) {
+  return esc(t).split("\n").map(l => {
+    l = l.replace(/\*\*(.+?)\*\*/g, "<b>$1<\/b>");
+    return /^\s*([-•*]|\d+\.)\s+/.test(l) ? "<li>" + l.replace(/^\s*([-•*]|\d+\.)\s+/, "") + "<\/li>" : (l.trim() ? "<p>" + l + "<\/p>" : "");
+  }).join("").replace(/(<li>.*?<\/li>)+/g, m => "<ul>" + m + "<\/ul>");
+}
+function sourcesBox(trace) {
+  const d = document.createElement("details"); d.className = "srcbox";
+  if (!trace.length) { d.innerHTML = "<summary>⚠ No tool was called: this answer has no numbers from the data<\/summary>"; return d; }
+  d.innerHTML = `<summary>Where the numbers come from: ${trace.length} tool call${trace.length > 1 ? "s" : ""} (${[...new Set(trace.map(t => t.name))].join(", ")})<\/summary>` +
+    trace.map((t, i) => `<div class="srcitem"><b>${i + 1}. ${esc(t.name)}<\/b> <code>${esc(JSON.stringify(t.input))}<\/code>` +
+      (t.output.error ? `<div class="srcerr">Tool said: ${esc(t.output.error)}<\/div>` : "") +
+      (t.output.source ? `<div class="srcsrc">Source: ${esc(t.output.source)}<\/div>` : "") +
+      `<details><summary>Full tool result<\/summary><pre>${esc(JSON.stringify(t.output, null, 1))}<\/pre><\/details><\/div>`).join("");
+  return d;
+}
+function bubble(role, html) { const b = document.createElement("div"); b.className = "msg " + role; b.innerHTML = html; $("chatLog").append(b); $("chatLog").scrollTop = 1e9; return b; }
+
+let history = [];
+async function send(q) {
+  if (!q.trim()) return;
+  $("chatIn").value = ""; $("chatSend").disabled = true;
+  bubble("user", esc(q));
+  const pending = bubble("bot", '<span class="muted">Thinking…<\/span>');
+  try {
+    const r = await ask(history, q, tr => pending.innerHTML = `<span class="muted">Calling ${esc(tr[tr.length - 1].name)}…<\/span>`);
+    pending.innerHTML = md(r.text); pending.append(sourcesBox(r.trace));
+  } catch (e) { pending.innerHTML = `<span class="srcerr">Agent unavailable: ${esc(e.message)}<\/span>`; history.pop(); }
+  $("chatSend").disabled = false; $("chatIn").focus();
+}
+
+// ---------- test runner ----------
+const n0 = s => String(s).toLowerCase().replace(/[,\s]/g, "").replace(/ı/g, "i");
+function grade(t, text, trace) {
+  const low = text.toLowerCase();
+  if (t.refuse) return REFUSAL.some(w => low.includes(w));
+  return t.need.every(x => n0(text).includes(n0(x))) && trace.length > 0;
+}
+let results = [];
+async function runTests() {
+  $("runTests").disabled = true; results = [];
+  const tb = $("testRows"); tb.innerHTML = "";
+  let h = [];
+  for (let i = 0; i < TESTS.length; i++) {
+    const t = TESTS[i]; if (t.fresh !== false) h = [];
+    const tr = document.createElement("tr"); tr.innerHTML = `<td>${i + 1}<\/td><td>${esc(t.q)}<\/td><td>${esc(t.expected)}<\/td><td class="muted">running…<\/td><td><\/td>`; tb.append(tr);
+    let text = "", trace = [], ok = false;
+    try { const r = await ask(h, t.q); text = r.text; trace = r.trace; ok = grade(t, text, trace); } catch (e) { text = "ERROR: " + e.message; }
+    results.push({ n: i + 1, q: t.q, expected: t.expected, actual: text, tools: trace.map(x => x.name).join(" + "), auto_check: ok ? "pass" : "fail" });
+    tr.children[3].innerHTML = md(text); tr.children[3].append(sourcesBox(trace)); tr.children[3].classList.remove("muted");
+    tr.children[4].innerHTML = ok ? '<span class="kit">✓ pass<\/span>' : '<span class="flag">✗ check<\/span>';
+    await new Promise(r => setTimeout(r, 1200));
+  }
+  const p = results.filter(r => r.auto_check === "pass").length;
+  $("testScore").textContent = `${p} / ${TESTS.length} passed the automatic check (numbers in the expected answer appear in the agent's answer; out-of-data questions are declined). Read the answers too: the check can be fooled.`;
+  $("runTests").disabled = false; $("dlTests").disabled = false;
+}
+function downloadResults() {
+  const q = s => '"' + String(s).replace(/"/g, '""') + '"';
+  const csv = ["n,question,expected,actual,tools,auto_check"].concat(results.map(r => [r.n, q(r.q), q(r.expected), q(r.actual), q(r.tools), r.auto_check].join(","))).join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" })); a.download = "uc19_agent_test_results.csv"; a.click();
+}
+
+// ---------- wire up ----------
+$("chatSend").onclick = () => send($("chatIn").value);
+$("chatIn").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send($("chatIn").value); } });
+$("chatNew").onclick = () => { history = []; $("chatLog").innerHTML = ""; };
+document.querySelectorAll(".chatex").forEach(b => b.onclick = () => send(b.textContent));
+$("runTests").onclick = runTests; $("dlTests").onclick = downloadResults;
+$("agentUrl").value = agentUrl().startsWith("/*") ? "" : agentUrl();
+$("saveUrl").onclick = () => { const v = $("agentUrl").value.trim(); v ? localStorage.setItem("uc19_agent_url", v) : localStorage.removeItem("uc19_agent_url"); $("urlNote").textContent = "Saved in this browser."; };
+$("toolList").innerHTML = tools.names.map(n => `<code>${n}<\/code>`).join(" · ");
 })();
 </script>
 </body>
