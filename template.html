@@ -274,7 +274,7 @@ table.dt { width: 100%; border-collapse: collapse; font-size: 13px; font-variant
   <section class="page" id="page-agent">
     <div class="howto"><b>How to read this:</b> ask a question in plain language. The agent gets every number by calling tools that read this dashboard's data and run the phase 2 parts model; open "Where the numbers come from" under an answer to see each tool call and its source. If a question is outside the data, it says so. The filters at the top do not apply here.</div>
     <div class="chatwrap">
-      <div class="card"><h3>Ask the agent</h3><p class="desc">AI model: Amazon Nova Pro on Amazon Bedrock, called from an AWS Lambda backend (no key in this page). Dummy data.</p>
+      <div class="card"><h3>Ask the agent</h3><p class="desc">AI model: Google Gemini (Flash-Lite, free tier), called from an AWS Lambda backend. The API key is stored only in the Lambda settings, never in this page or on GitHub. Dummy data.</p>
         <div id="chatLog"></div>
         <div class="chatbar"><textarea id="chatIn" rows="2" placeholder="e.g. Which parts does a WM-E02 job on a WM SteamCure 9kg need?"></textarea><button class="btn" id="chatSend">Send</button><button class="btn" id="chatNew" title="Start a new conversation">New</button></div>
       </div>
