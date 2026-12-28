@@ -45,15 +45,15 @@ async function callBackend(messages) {
 }
 async function ask(history, question, onStep) {
   history.push({ role: "user", content: [{ text: question }] });
-  const trace = []; let tokens = 0;
+  const trace = []; let tokens = 0; let model = "";
   for (let step = 0; step < MAX_STEPS; step++) {
     const res = await callBackend(history);
-    tokens += (res.usage && res.usage.totalTokens) || 0;
+    tokens += (res.usage && res.usage.totalTokens) || 0; if (res.model) model = res.model;
     history.push(res.message);
     const uses = res.message.content.filter(b => b.toolUse).map(b => b.toolUse);
     if (res.stopReason !== "tool_use" || !uses.length) {
       const text = res.message.content.filter(b => b.text).map(b => b.text).join("\n").trim();
-      return { text, trace, tokens };
+      return { text, trace, tokens, model };
     }
     const results = uses.map(u => {
       const out = tools.run(u.name, u.input);
@@ -63,7 +63,7 @@ async function ask(history, question, onStep) {
     });
     history.push({ role: "user", content: results });
   }
-  return { text: "I stopped after " + MAX_STEPS + " tool calls without a final answer. Please ask a narrower question.", trace, tokens };
+  return { text: "I stopped after " + MAX_STEPS + " tool calls without a final answer. Please ask a narrower question.", trace, tokens, model };
 }
 
 // ---------- rendering ----------
@@ -74,10 +74,11 @@ function md(t) {
     return /^\s*([-•*]|\d+\.)\s+/.test(l) ? "<li>" + l.replace(/^\s*([-•*]|\d+\.)\s+/, "") + "</li>" : (l.trim() ? "<p>" + l + "</p>" : "");
   }).join("").replace(/(<li>.*?<\/li>)+/g, m => "<ul>" + m + "</ul>");
 }
-function sourcesBox(trace) {
+function sourcesBox(trace, model) {
   const d = document.createElement("details"); d.className = "srcbox";
   if (!trace.length) { d.innerHTML = "<summary>⚠ No tool was called: this answer has no numbers from the data</summary>"; return d; }
   d.innerHTML = `<summary>Where the numbers come from: ${trace.length} tool call${trace.length > 1 ? "s" : ""} (${[...new Set(trace.map(t => t.name))].join(", ")})</summary>` +
+    (model ? `<div class="srcsrc">AI model that wrote this answer: ${esc(model)}</div>` : "") +
     trace.map((t, i) => `<div class="srcitem"><b>${i + 1}. ${esc(t.name)}</b> <code>${esc(JSON.stringify(t.input))}</code>` +
       (t.output.error ? `<div class="srcerr">Tool said: ${esc(t.output.error)}</div>` : "") +
       (t.output.source ? `<div class="srcsrc">Source: ${esc(t.output.source)}</div>` : "") +
@@ -94,7 +95,7 @@ async function send(q) {
   const pending = bubble("bot", '<span class="muted">Thinking…</span>');
   try {
     const r = await ask(history, q, tr => pending.innerHTML = `<span class="muted">Calling ${esc(tr[tr.length - 1].name)}…</span>`);
-    pending.innerHTML = md(r.text); pending.append(sourcesBox(r.trace));
+    pending.innerHTML = md(r.text); pending.append(sourcesBox(r.trace, r.model));
   } catch (e) { pending.innerHTML = `<span class="srcerr">Agent unavailable: ${esc(e.message)}</span>`; history.pop(); }
   $("chatSend").disabled = false; $("chatIn").focus();
 }
@@ -114,10 +115,10 @@ async function runTests() {
   for (let i = 0; i < TESTS.length; i++) {
     const t = TESTS[i]; if (t.fresh !== false) h = [];
     const tr = document.createElement("tr"); tr.innerHTML = `<td>${i + 1}</td><td>${esc(t.q)}</td><td>${esc(t.expected)}</td><td class="muted">running…</td><td></td>`; tb.append(tr);
-    let text = "", trace = [], ok = false;
-    try { const r = await ask(h, t.q); text = r.text; trace = r.trace; ok = grade(t, text, trace); } catch (e) { text = "ERROR: " + e.message; }
+    let text = "", trace = [], ok = false, model = "";
+    try { const r = await ask(h, t.q); text = r.text; trace = r.trace; model = r.model; ok = grade(t, text, trace); } catch (e) { text = "ERROR: " + e.message; }
     results.push({ n: i + 1, q: t.q, expected: t.expected, actual: text, tools: trace.map(x => x.name).join(" + "), auto_check: ok ? "pass" : "fail" });
-    tr.children[3].innerHTML = md(text); tr.children[3].append(sourcesBox(trace)); tr.children[3].classList.remove("muted");
+    tr.children[3].innerHTML = md(text); tr.children[3].append(sourcesBox(trace, model)); tr.children[3].classList.remove("muted");
     tr.children[4].innerHTML = ok ? '<span class="kit">✓ pass</span>' : '<span class="flag">✗ check</span>';
     await new Promise(r => setTimeout(r, 1200));
   }

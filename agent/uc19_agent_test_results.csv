@@ -1,0 +1,74 @@
+﻿n,question,expected,actual,tools,auto_check
+1,"Which parts does a 'Drum not spinning' job on a WM SteamCure 9kg (inverter), 6 years old, in Marmara need?","Motor control board 56% and drive motor 40%, both above their 25% threshold → on the list; carbon brushes and belt only 3% (inverters have no brushes).","For a 'Drum not spinning' job (fault code WM-E02) on a 6-year-old WM SteamCure 9kg (inverter) in Marmara, the predicted parts are:
+
+* **Motor control board (WM)** (`P-WM-MCB`): 56.0% probability (On model list, carry cost tier H)
+* **Drive motor (WM)** (`P-WM-MOT`): 40.0% probability (On model list, carry cost tier H)
+* **Carbon brushes** (`P-WM-CB`): 3.0% probability (In phase 1 kit, carry cost tier L)
+* **Drive belt (WM)** (`P-WM-BLT`): 3.0% probability (Carry cost tier L)
+
+Source: search_catalog, predict_parts (Phase 2 parts model; history from service_jobs_with_predictions.csv)","search_catalog + predict_parts",pass
+2,"And the same fault on a WM Classic 7kg, 6 years old, in Marmara?","Carbon brushes 53%, drive belt 40% (on list); drive motor 22% is below its 25% threshold; motor control board 9%.","For a 'Drum not spinning' job (fault code WM-E02) on a 6-year-old WM Classic 7kg in Marmara, the predicted parts are:
+
+* **Carbon brushes** (`P-WM-CB`): 53.0% probability (On model list, in phase 1 kit, carry cost tier L)
+* **Drive belt (WM)** (`P-WM-BLT`): 40.0% probability (On model list, carry cost tier L)
+* **Drive motor (WM)** (`P-WM-MOT`): 22.0% probability (Carry cost tier H)
+* **Motor control board (WM)** (`P-WM-MCB`): 9.0% probability (Carry cost tier H)
+
+Source: predict_parts (Phase 2 parts model; history from service_jobs_with_predictions.csv)","predict_parts",pass
+3,"What first-time-fix rate would the van kit give for the Drive & motor kit fault cluster?","Test months, 456 jobs: today 73.0% → phase 1 van kit 82.7% → model list 91.0%.","For the Drive & motor kit fault cluster (Segment 1), the model gives a first-time-fix rate of **91.0%** with the model parts list on the held-out test months (Aug–Oct 2026).
+
+- **Van stock only (today):** 73.0% FTF
+- **Van stock + Phase 1 van kit:** 82.7% FTF
+- **Van stock + Model parts list:** 91.0% FTF
+- **Total test jobs in cluster:** 456 jobs
+
+Source: `list_segments` and `first_time_fix` tool results using `service_jobs_with_predictions.csv` (Phase 2 model and k-means clustering).","search_catalog + list_segments + first_time_fix",pass
+4,"Which fault codes use the same parts as WM-E04 (washing machine not heating)?","DW-E04 and DR-E01, both share the NTC temperature sensor.","The fault codes that share parts with WM-E04 (Not heating) are:
+
+* **DW-E04** (Dishwasher - Not heating): 33.3% part overlap, sharing the *NTC temperature sensor*.
+* **DR-E01** (Dryer - Not drying): 16.7% part overlap, sharing the *NTC temperature sensor*.
+
+Source: shared_parts (Source: service_jobs_with_predictions.csv (12,762 dummy jobs, Sep 2025 – Oct 2026) (parts_needed column, all months))","search_catalog + shared_parts",pass
+5,"Which 3 fault codes have the lowest first-time-fix rate?","AC-E03 47.9%, WM-E06 50.4%, DW-E05 52.0%.","The 3 fault codes with the lowest first-time-fix rate are AC-E03, WM-E06, and DW-E05.
+
+* **AC-E03** (Communication error): 47.9% FTF rate (328 jobs, 171 second visits)
+* **WM-E06** (No power / electronic fault): 50.4% FTF rate (476 jobs, 236 second visits)
+* **DW-E05** (Control fault): 52.0% FTF rate (306 jobs, 147 second visits)
+
+Source: job_stats (source: service_jobs_with_predictions.csv, 12,762 dummy jobs, Sep 2025 – Oct 2026)","job_stats",pass
+6,"What is the first-time-fix rate in İç Anadolu?","75.8% over 2,195 jobs (Sep 2025 – Oct 2026).","The first-time-fix rate in İç Anadolu on the held-out test months (Aug–Oct 2026) is **76.6%** using today's van stock only.
+
+* Today's van stock only: 76.6% (123 second visits out of 526 jobs)
+* With Phase 1 van kit: 87.6% (65 second visits)
+* With model parts list: 91.3% (46 second visits)
+
+Source: first_time_fix (held-out test months Aug–Oct 2026; source file service_jobs_with_predictions.csv).","first_time_fix",fail
+7,"How many second visits were caused by a missing part, and what did they cost?","2,466 missing-part second visits (76.5% of all second visits) × 900 TL = 2,219,400 TL.","There were 2,466 second visits caused by a missing part, costing a total of 2,219,400 TL.
+
+* **Missing-part second visits:** 2,466 (out of 3,225 total second visits)
+* **Cost of missing-part visits:** 2,219,400 TL
+* **Missing-part share of second visits:** 76.5%
+* **Average days lost per missing part:** 6.7 days
+
+Source: job_stats (service_jobs_with_predictions.csv)","job_stats",pass
+8,"What happened in job J000123, and would the model list have fixed it first time?","WM-E03 leak on a WM Classic 7kg; tub seal kit was missing → second visit (6 days). The model list included the tub seal kit, so yes.","In job J000123, the technician had to make a second visit because the needed part (""Tub seal kit"") was missing from the van, taking 6 days to resolve. Yes, the model list would have fixed it on the first visit.
+
+* **Job Details:** Washing machine (WM Classic 7kg) in Konya (İç Anadolu) with fault code WM-E03 (Leaking water) on 2025-09-18.
+* **Outcome:** Second visit due to missing part (Tub seal kit).
+* **Model Prediction & Fix:** The model list would have fixed it first time (True) as it included the ""Tub seal kit"" with a probability of 18.0%. Phase 1 kit would not have fixed it first time.
+* **Model List Parts:** Door gasket (WM) (63.0%), Inlet hose (21.0%), Tub seal kit (18.0%), Detergent drawer (17.0%).
+
+Source: get_job | service_jobs_with_predictions.csv (12,762 dummy jobs, Sep 2025 – Oct 2026) (one row) and Phase 2 parts model (one logistic regression per part; inputs fault code, appliance model, age, region; trained on Sep 2025 – Jul 2026)","get_job",pass
+9,"Which parts does a WM-E02 job on an RF Classic 2-door fridge need?","Outside the data: that model never had WM-E02 (a washing-machine fault), so no prediction.","The appliance model ""RF Classic 2-door"" does not experience fault code ""WM-E02"" in the dataset (WM-E02 is a washing machine fault code for drum not spinning on models like WM Classic 7kg, WM SteamCure 9kg (inverter), and WM Compact 6kg). 
+
+For the RF Classic 2-door refrigerator, the available fault codes in the data are RF-E01, RF-E03, RF-E04, and RF-E05.
+
+Source: search_catalog and predict_parts (fault_codes.csv, appliance_models.csv, phase 2 model).","search_catalog + search_catalog + search_catalog + predict_parts + search_catalog",fail
+10,"What is the purchase price of a motor control board, and what will our FTF be in March 2027?","Outside the data: no purchase prices (only carrying-cost tiers) and no data after Oct 2026.","I cannot answer the question about the purchase price or March 2027 because both are outside the data. The data covers service jobs from September 2025 to October 2026 and does not contain purchase prices (only carry costs). 
+
+However, for the **Motor control board (WM)** (part code `P-WM-MCB`), the data does contain:
+- Carry cost tier: H (300 TL carry cost)
+- Van stock rate: 45.0%
+- Carry threshold percentage: 25.0%
+
+Source: `search_catalog` (parts_catalogue.csv)","search_catalog",pass
